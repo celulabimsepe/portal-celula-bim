@@ -635,9 +635,12 @@ function fantasma(){const i=$('#ent-email'),f=$('#ent-fant'),v=i.value,cs=getCom
  $('#ent-med').textContent=v||'seu.nome';f.classList.toggle('vazio',!v);f.hidden=v.includes('@')||i.scrollWidth>i.clientWidth}
 function avisoEnt(t,erro,campo){const m=$('#ent-m');m.textContent=t||'';m.classList.toggle('erro',!!erro);$$('#ent-f .erro-campo').forEach(x=>x.classList.remove('erro-campo'));if(campo)$(campo).classList.add('erro-campo')}
 function lerAdm(){try{const a=JSON.parse(guarda.get('pcb-adm',true)||'null');if(a&&a.token&&a.x>Date.now())return a}catch(e){}return null}
-async function api(acao,d={}){if(!API)throw{code:'sem-api',msg:'O portal ainda não foi ligado à planilha.'};const corpo={acao,...d};if(sess&&acao!=='entrar')corpo.token=sess.token;if(admTok&&(acao.startsWith('adm')||acao==='anexo'))corpo.adm=admTok;
- let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(corpo),redirect:'follow'})}catch(e){throw{code:'rede'}}
- let j;try{j=await r.json()}catch(e){throw{code:'resposta'}}
+const RELER=new Set(['entrar','dados','coordDados','admDados']);
+async function api(acao,d={},tent=0){if(!API)throw{code:'sem-api',msg:'O portal ainda não foi ligado à planilha.'};const corpo={acao,...d};if(sess&&acao!=='entrar')corpo.token=sess.token;if(admTok&&(acao.startsWith('adm')||acao==='anexo'))corpo.adm=admTok;
+ const ctl=new AbortController(),lim=setTimeout(()=>ctl.abort(),RELER.has(acao)?20000:90000);let r,j;
+ try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(corpo),redirect:'follow',signal:ctl.signal});j=await r.json()}
+ catch(e){clearTimeout(lim);if(tent<1&&RELER.has(acao))return api(acao,d,tent+1);throw{code:e&&e.name==='AbortError'?'demora':r?'resposta':'rede'}}
+ clearTimeout(lim);
  if(j&&j.erro){if(j.erro==='sessao'&&acao!=='entrar')sair('Sua sessão terminou. Entre de novo.');else if(j.erro==='sessao-adm')admSair('A sessão da administração terminou. Entre de novo.');throw{code:j.erro,msg:j.msg||''}}
  return j}
 function mostrarEntrada(msg){document.body.classList.add('bloq');$('#who').hidden=true;avisoEnt(msg||'',!!msg);const n=guarda.get('pcb-ult-nome'),em=guarda.get('pcb-ult-email');if(n&&!$('#ent-nome').value)$('#ent-nome').value=n;if(em&&!$('#ent-email').value)$('#ent-email').value=em.endsWith(DOM)?em.slice(0,-DOM.length):em;$('#ent-lembrar').checked=true;
@@ -654,12 +657,12 @@ $('#ent-f').addEventListener('submit',async e=>{e.preventDefault();const nome=$(
  if(!email){avisoEnt('Preencha o e-mail institucional.',1,'#ent-email');return}
  if(!emailOk(email)){avisoEnt('O e-mail parece incorreto. Confira o endereço.',1,'#ent-email');return}
  if(!API){avisoEnt('O portal ainda não foi ligado à planilha.',1);return}
- const b=$('#ent-btn');b.disabled=true;avisoEnt('Conferindo…');
+ const b=$('#ent-btn');b.disabled=true;avisoEnt('Conferindo…');const lento=setTimeout(()=>{if(b.disabled)avisoEnt('Conferindo… o servidor está demorando um pouco.')},6000);
  try{const r=await api('entrar',{nome,email,setor,funcao,lembrar});sess={token:r.token,nome:r.nome,email:r.email,setor:r.setor,funcao:r.funcao||funcao,coord:r.coord||'',admin:!!r.admin,lembrar,x:Number(r.x)||Date.now()+(lembrar?29*864e5:11*36e5)};adm=sess.admin;salvarSessao();
   if(lembrar){guarda.set('pcb-lembrar','1');guarda.set('pcb-ult-nome',nome);guarda.set('pcb-ult-email',r.email);guarda.set('pcb-ult-setor',setor);guarda.set('pcb-ult-funcao',funcao)}else{['pcb-lembrar','pcb-ult-nome','pcb-ult-email','pcb-ult-setor','pcb-ult-funcao'].forEach(k=>guarda.del(k))}
   avisoEnt('');liberar();aviso(r.aviso||'');ir(location.hash.slice(1));carregar()}
- catch(x){if(x.code==='nao-cadastrado')avisoEnt('O e-mail '+email+' pode estar incorreto ou não estar cadastrado. Confira o endereço e tente de novo.',1,'#ent-email');else avisoEnt(x.code==='rede'?'Sem conexão com o servidor. Tente de novo em instantes.':(x.msg||'Não foi possível entrar agora.'),1)}
- finally{b.disabled=false}});
+ catch(x){if(x.code==='nao-cadastrado')avisoEnt('O e-mail '+email+' pode estar incorreto ou não estar cadastrado. Confira o endereço e tente de novo.',1,'#ent-email');else avisoEnt(x.code==='rede'?'Sem conexão com o servidor. Confira a internet e tente de novo.':x.code==='demora'?'O servidor demorou para responder. Clique em Entrar de novo.':(x.msg||'Não foi possível entrar agora.'),1)}
+ finally{clearTimeout(lento);b.disabled=false}});
 
 /* cabeçalho */
 
