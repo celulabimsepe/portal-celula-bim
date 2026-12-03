@@ -254,9 +254,12 @@ body.bloq header{display:none}
 .ent-card input:not([type=checkbox]),.ent-card select,.ent-card label>input:not([type=checkbox]):not([type=radio]),.ent-card label>select{height:42px;min-height:0;padding:8px 12px}
 .ent-par{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .ent-par label{min-width:0}
-#ent-dica{margin:5px 0 0;font-size:12.5px;line-height:1.4}
-.ent-card label.check{margin-top:10px;font-size:14.5px}
-.ent-card .row{margin-top:12px}
+#ent-dica{margin:6px 0 0;font-size:12.5px;line-height:1.4}
+.ent-card label.check{margin-top:18px;font-size:14px;font-weight:400;color:var(--ink,#1b2440);gap:9px}
+.ent-card label.check input{appearance:none;-webkit-appearance:none;width:16px;height:16px;min-height:0;margin:0;padding:0;flex:none;border:1.5px solid #8d99b5;border-radius:4px;background:#fff center/11px no-repeat;cursor:pointer;transition:background-color .12s,border-color .12s}
+.ent-card label.check input:checked{background-color:#0f2758;border-color:#0f2758;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-4.9' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.ent-card label.check input:focus-visible{outline:2px solid #0f2758;outline-offset:2px}
+.ent-card .row{margin-top:18px}
 .ent-card .row .btn{min-height:40px;padding:9px 22px}
 .ent-ajuda{margin:10px 0 0;font-size:12.5px;line-height:1.4}
 @media (max-width:560px){.ent-par{grid-template-columns:1fr;gap:0}.entrada{margin:16px auto 24px;padding:0 14px}.ent-card{padding:18px 18px 14px}.ent-card input:not([type=checkbox]),.ent-card select{height:44px;font-size:16px}}
@@ -292,7 +295,7 @@ body.bloq header{display:none}
     <label for="ent-email">E-mail institucional</label>
     <div class="email-box"><input id="ent-email" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="120" aria-describedby="ent-dica"><span class="email-fant" id="ent-fant" aria-hidden="true"><span class="email-med" id="ent-med"></span><span class="email-suf">@sepe.pe.gov.br</span></span></div>
     <p class="note" id="ent-dica">Digite só o começo do e-mail: o final @sepe.pe.gov.br já vem preenchido. Se o seu e-mail for de outro domínio, digite o endereço completo.</p>
-    <label class="check"><input type="checkbox" id="ent-lembrar"> Permanecer conectado por 30 dias</label>
+    <label class="check"><input type="checkbox" id="ent-lembrar" checked> Permanecer conectado por 30 dias</label>
     <div class="row"><button class="btn" id="ent-btn">Entrar</button><span class="note" id="ent-m" aria-live="polite"></span></div>
     <p class="note ent-ajuda">Em casos de problema para conectar, confira se o seu e-mail está correto. Se o problema persistir, entre em contato com a Célula BIM para incluir seu e-mail na lista de acesso.</p>
   </form>
@@ -635,7 +638,7 @@ async function api(acao,d={}){if(!API)throw{code:'sem-api',msg:'O portal ainda n
  let j;try{j=await r.json()}catch(e){throw{code:'resposta'}}
  if(j&&j.erro){if(j.erro==='sessao'&&acao!=='entrar')sair('Sua sessão terminou. Entre de novo.');else if(j.erro==='sessao-adm')admSair('A sessão da administração terminou. Entre de novo.');throw{code:j.erro,msg:j.msg||''}}
  return j}
-function mostrarEntrada(msg){document.body.classList.add('bloq');$('#who').hidden=true;avisoEnt(msg||'',!!msg);const n=guarda.get('pcb-ult-nome'),em=guarda.get('pcb-ult-email');if(n&&!$('#ent-nome').value)$('#ent-nome').value=n;if(em&&!$('#ent-email').value)$('#ent-email').value=em.endsWith(DOM)?em.slice(0,-DOM.length):em;$('#ent-lembrar').checked=guarda.get('pcb-lembrar')==='1';
+function mostrarEntrada(msg){document.body.classList.add('bloq');$('#who').hidden=true;avisoEnt(msg||'',!!msg);const n=guarda.get('pcb-ult-nome'),em=guarda.get('pcb-ult-email');if(n&&!$('#ent-nome').value)$('#ent-nome').value=n;if(em&&!$('#ent-email').value)$('#ent-email').value=em.endsWith(DOM)?em.slice(0,-DOM.length):em;$('#ent-lembrar').checked=true;
  setTimeout(()=>{fantasma();try{(!$('#ent-nome').value?$('#ent-nome'):!$('#ent-setor').value?$('#ent-setor'):!$('#ent-funcao').value?$('#ent-funcao'):$('#ent-email')).focus()}catch(e){}},0)}
 function liberar(){document.body.classList.remove('bloq');$('#who').hidden=false;$('#who-n').textContent=sess.nome+' · '+(sess.coord?'Coordenação '+sess.coord:sess.setor);$('#nav-coord').hidden=!sess.coord;$('#who-n').title=sess.email;$('#nav-admin').hidden=!adm;$('#f-quem').innerHTML=`Pedido em nome de <b>${esc(sess.nome)}</b> · ${esc(sess.setor)} · ${esc(sess.email)}`}
 function sair(msg){aviso('');sess=null;adm=false;coordPed=[];coordCarregado=false;$('#nav-coord').hidden=true;guarda.del('pcb-sessao');guarda.del('pcb-sessao',true);admSair();meus=[];filaDocs=[];renderMeus();renderFila();mostrarEntrada(msg);if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
