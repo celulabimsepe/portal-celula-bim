@@ -588,7 +588,7 @@ const novoProt=()=>'SOL-'+ISO(new Date()).replaceAll('-','')+'-'+Math.random().t
 /* sessão: nome + e-mail institucional da lista de acesso; o servidor confere e devolve um token assinado */
 const CFG=window.PORTAL_CONFIG||{},API=String(CFG.api||'').trim();
 const guarda={get:(k,s)=>{try{return(s?sessionStorage:localStorage).getItem(k)}catch(e){return null}},set:(k,v,s)=>{try{(s?sessionStorage:localStorage).setItem(k,v)}catch(e){}},del:(k,s)=>{try{(s?sessionStorage:localStorage).removeItem(k)}catch(e){}}};
-function lerSessao(){for(const t of [true,false]){try{const s=JSON.parse(guarda.get('pcb-sessao',t)||'null');if(s&&s.token&&s.setor&&s.x>Date.now())return s}catch(e){}}return null}
+function lerSessao(){for(const t of [true,false]){try{const s=JSON.parse(guarda.get('pcb-sessao',t)||'null');if(s&&s.token&&s.setor&&s.x>Date.now()&&(t||s.lembrar===true))return s;if(s&&!t&&s.lembrar!==true)guarda.del('pcb-sessao')}catch(e){}}return null}
 function salvarSessao(){if(!sess)return;if(sess.lembrar){guarda.set('pcb-sessao',JSON.stringify(sess));guarda.del('pcb-sessao',true)}else{guarda.set('pcb-sessao',JSON.stringify(sess),true);guarda.del('pcb-sessao')}}
 /* e-mail: quem digita só o começo recebe o final @sepe.pe.gov.br; outro domínio, só digitando o endereço completo */
 const DOM='@sepe.pe.gov.br';
