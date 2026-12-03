@@ -242,6 +242,25 @@ body.bloq header{display:none}
 #ent-dica{margin:6px 0 0}
 .ent-card label.check{display:flex;gap:10px;align-items:center;margin-top:16px;font-weight:400;cursor:pointer}
 .ent-card label.check input{width:18px;height:18px;min-height:0;margin:0;flex:none}
+.ent-topo-in{padding:7px 20px;gap:2px}
+.ent-topo-in b{font-size:15px;letter-spacing:.07em}
+.entrada{max-width:580px;margin:22px auto 28px}
+.ent-card{padding:20px 26px 16px;border-radius:14px;gap:0;max-width:none}
+.ent-card h2{font-size:21px;margin:0 0 4px}
+.ent-card .ent-intro{font-size:13.5px;line-height:1.45;margin:0 0 2px}
+.ent-card label{margin-top:11px;font-size:14.5px}
+.ent-card label>input,.ent-card label>select{margin-top:4px}
+.ent-card .email-box{margin-top:4px}
+.ent-card input:not([type=checkbox]),.ent-card select,.ent-card label>input:not([type=checkbox]):not([type=radio]),.ent-card label>select{height:42px;min-height:0;padding:8px 12px}
+.ent-par{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ent-par label{min-width:0}
+#ent-dica{margin:5px 0 0;font-size:12.5px;line-height:1.4}
+.ent-card label.check{margin-top:10px;font-size:14.5px}
+.ent-card .row{margin-top:12px}
+.ent-card .row .btn{min-height:40px;padding:9px 22px}
+.ent-ajuda{margin:10px 0 0;font-size:12.5px;line-height:1.4}
+@media (max-width:560px){.ent-par{grid-template-columns:1fr;gap:0}.entrada{margin:16px auto 24px;padding:0 14px}.ent-card{padding:18px 18px 14px}.ent-card input:not([type=checkbox]),.ent-card select{height:44px;font-size:16px}}
+@media (min-width:561px){.ent-card input:not([type=checkbox]),.ent-card select{font-size:15px}}
 #ent-m.erro{color:var(--r);font-weight:600}
 .ent-card .erro-campo{border-color:var(--r)!important;box-shadow:0 0 0 1px var(--r)}
 .co-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin:8px 0 6px}@media(max-width:880px){.co-grid{grid-template-columns:1fr}}
@@ -266,10 +285,10 @@ body.bloq header{display:none}
   <div class="entrada">
   <form id="ent-f" class="ent-card" novalidate>
     <h2>Entrar no portal</h2>
-    <p class="muted">Informe seu nome, o e-mail institucional cadastrado, seu setor e função. Coordenadores escolhem a opção de coordenação do seu setor.</p>
+    <p class="muted ent-intro">Informe seu nome, o e-mail institucional cadastrado, seu setor e função. Coordenadores escolhem a opção de coordenação do seu setor.</p>
     <label>Insira seu nome<input id="ent-nome" autocomplete="name" required maxlength="60"></label>
-    <label>Setor<select id="ent-setor" required></select></label>
-    <label>Função<select id="ent-funcao" required></select></label>
+    <div class="ent-par"><label>Setor<select id="ent-setor" required></select></label>
+    <label>Função<select id="ent-funcao" required></select></label></div>
     <label for="ent-email">E-mail institucional</label>
     <div class="email-box"><input id="ent-email" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="120" aria-describedby="ent-dica"><span class="email-fant" id="ent-fant" aria-hidden="true"><span class="email-med" id="ent-med"></span><span class="email-suf">@sepe.pe.gov.br</span></span></div>
     <p class="note" id="ent-dica">Digite só o começo do e-mail: o final @sepe.pe.gov.br já vem preenchido. Se o seu e-mail for de outro domínio, digite o endereço completo.</p>
