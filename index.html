@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="20261203163038">
+<meta name="versao-site" content="20261203163340">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Portal da Célula BIM</title>
@@ -325,11 +325,11 @@ nav .atabs button{padding:14px 0 5px;font-weight:450}
   </div>
 </div>
 <nav aria-label="Seções do portal"><div class="wrap">
-  <a href="#coord" data-ir="coord" id="nav-coord" hidden>Coordenação</a>
   <a href="#template" data-ir="template">Template</a>
   <a href="#indicacoes" data-ir="indicacoes">Indicações de atualização</a>
   <a href="#solicitacoes" data-ir="solicitacoes">Solicitações e suporte</a>
   <a href="#fila" data-ir="fila">Fila de atendimento</a>
+  <a href="#coord" data-ir="coord" id="nav-coord" hidden>Coordenação</a>
   <div class="atabs" role="tablist" aria-label="Seções da administração">
     <button type="button" role="tab" data-at="painel" aria-selected="true">Painel</button>
     <button type="button" role="tab" data-at="pedidos" aria-selected="false">Pedidos <span class="cnt" id="cnt-ab"></span></button>
@@ -1119,7 +1119,7 @@ $('#senha-f').addEventListener('submit',async e=>{e.preventDefault();const em=$(
  try{const r=await api('entrarAdm',{email:em,senha:s});admSess={token:r.token,nome:r.nome,email:r.email,x:Date.now()+11.5*36e5};admTok=r.token;admLiberado=true;guarda.set('pcb-adm',JSON.stringify(admSess),true);$('#senha-m').textContent='';fecharSenha();carregarAdm();if(location.hash==='#admin')ir('admin');else location.hash='admin'}
  catch(x){$('#senha-m').textContent=x.msg||(x.code==='rede'?'Sem conexão com o servidor. Tente de novo.':'Não foi possível entrar agora.');$('#senha-i').select()}
  finally{b.disabled=false}});
-function ir(v){if(!v&&ehCoord()&&sess.funcao==='Coordenador(a)')v='coord';if(!VIEWS.includes(v)||(v==='admin'&&!adm)||(v==='coord'&&!ehCoord()))v='template';if(v==='coord'&&!coordCarregado)carregarCoord();if(v==='admin'&&!admLiberado){if(sess)pedirSenha();v=ultimaView;if(location.hash==='#admin')history.replaceState(null,'','#'+v)}if(v==='admin'&&!admCarregado)carregarAdm();if(v!=='admin')ultimaView=v;const emAdm=v==='admin';document.body.classList.toggle('modo-adm',emAdm);
+function ir(v){if(!VIEWS.includes(v)||(v==='admin'&&!adm)||(v==='coord'&&!ehCoord()))v='template';if(v==='coord'&&!coordCarregado)carregarCoord();if(v==='admin'&&!admLiberado){if(sess)pedirSenha();v=ultimaView;if(location.hash==='#admin')history.replaceState(null,'','#'+v)}if(v==='admin'&&!admCarregado)carregarAdm();if(v!=='admin')ultimaView=v;const emAdm=v==='admin';document.body.classList.toggle('modo-adm',emAdm);
  $$('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);$$('nav [data-ir]').forEach(a=>a.setAttribute('aria-current',a.dataset.ir===v?'page':'false'));
  const b=$('#nav-admin');if(b){b.textContent=emAdm?'Área do projetista':'Área de administração';b.setAttribute('href',emAdm?'#'+ultimaView:'#admin');b.dataset.ir=emAdm?ultimaView:'admin';b.removeAttribute('aria-current')}}
 addEventListener('hashchange',()=>{ir(location.hash.slice(1));const n=document.querySelector('nav');if(location.hash==='#admin'&&scrollY<n.offsetTop)scrollTo({top:n.offsetTop});else if(scrollY>n.offsetTop)scrollTo({top:n.offsetTop})});
