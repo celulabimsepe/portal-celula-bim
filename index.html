@@ -272,9 +272,14 @@ nav a:focus-visible{outline-offset:3px}
 body.modo-adm nav .atabs{gap:30px}
 nav .atabs button{padding:14px 0 5px;font-weight:450}
 .hdr-dir{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-.hdr-dir .who{margin:0;max-width:300px}
+.hdr-dir .who{margin:0}
+@media(min-width:900px){.hdr-dir .who{white-space:nowrap}}
 @media(min-width:900px){.hdr-dir{position:absolute;top:24px;left:87.5%;transform:translateX(-50%);align-items:center;text-align:center}.hdr-dir .adm-link{position:static;transform:none}}
 @media(max-width:600px){.hdr-dir{order:-1;justify-self:end;align-items:flex-end;text-align:right}}
+.co-pend{display:block;background:var(--sky2);border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:10px;padding:14px 16px;font-size:15px;color:var(--ink);max-width:760px}
+#co-corpo[hidden]{display:none}
+.ind-copia{margin:2px 0 14px;gap:12px;align-items:center}
+.ind-copia .note{margin:0}
 #ent-m.erro{color:#9b1c24;font-weight:600}
 .ent-card .erro-campo{border-color:#9b1c24!important;box-shadow:0 0 0 1px #9b1c24}
 .co-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin:8px 0 6px}@media(max-width:880px){.co-grid{grid-template-columns:1fr}}
@@ -288,7 +293,7 @@ nav .atabs button{padding:14px 0 5px;font-weight:450}
     <div>
       <div class="gov">Governo do Estado de Pernambuco · SEPE | Secretaria de Projetos Estratégicos</div>
       <h1>Portal da Célula BIM</h1>
-      <p class="sub">Atualizações do template, solicitações e suporte</p>
+      <p class="sub">Atualizações do template, solicitações e suporte técnico</p>
     </div>
     <div class="hdr-dir">
       <a href="#admin" data-ir="admin" class="adm-link" hidden id="nav-admin">Área de administração</a>
@@ -315,11 +320,11 @@ nav .atabs button{padding:14px 0 5px;font-weight:450}
   </div>
 </div>
 <nav aria-label="Seções do portal"><div class="wrap">
+  <a href="#coord" data-ir="coord" id="nav-coord" hidden>Coordenação</a>
   <a href="#template" data-ir="template">Template</a>
   <a href="#indicacoes" data-ir="indicacoes">Indicações de atualização</a>
   <a href="#solicitacoes" data-ir="solicitacoes">Solicitações e suporte</a>
   <a href="#fila" data-ir="fila">Fila de atendimento</a>
-  <a href="#coord" data-ir="coord" id="nav-coord" hidden>Coordenação</a>
   <div class="atabs" role="tablist" aria-label="Seções da administração">
     <button type="button" role="tab" data-at="painel" aria-selected="true">Painel</button>
     <button type="button" role="tab" data-at="pedidos" aria-selected="false">Pedidos <span class="cnt" id="cnt-ab"></span></button>
@@ -369,8 +374,8 @@ nav .atabs button{padding:14px 0 5px;font-weight:450}
       <button class="chip" data-meses="0" aria-pressed="false">Nunca atualizei</button>
     </div>
     <p class="res" id="ind-res" aria-live="polite"></p>
+    <div class="row ind-copia"><button class="btn sec" id="ind-copiar" hidden>Copiar checklist</button><span class="note" id="ind-msg"></span></div>
     <ol class="ind" id="ind-lista"></ol>
-    <div class="row" style="margin-top:12px"><button class="btn sec" id="ind-copiar" hidden>Copiar lista</button><span class="note" id="ind-msg"></span></div>
   </div>
 </section>
 
@@ -446,14 +451,15 @@ nav .atabs button{padding:14px 0 5px;font-weight:450}
 
 <section data-view="coord" hidden>
   <h2 class="sec-t" style="margin-top:8px">Coordenação <span id="co-setor"></span></h2>
-  <p class="muted">Solicitações do seu setor: urgência pedida, prioridade definida pela Célula BIM, posição na fila de atendimento e prazos. Atualiza sozinho a cada poucos minutos.</p>
+  <p class="muted">Solicitações <span class="co-ds">do seu setor</span>: urgência pedida, prioridade definida pela Célula BIM, posição na fila de atendimento, prazos e famílias entregues. Atualiza sozinho a cada poucos minutos.</p>
   <p class="note" id="co-nota"></p>
+  <div id="co-corpo">
   <div class="kpis" id="co-kpis"></div>
   <div class="co-grid">
-    <div class="box"><div class="pill">Prioridade definida pela Célula</div><p class="muted" style="margin:0 0 10px">Solicitações em aberto do setor</p><div id="co-prio"></div></div>
-    <div class="box"><div class="pill">Urgência pedida pelo setor</div><p class="muted" style="margin:0 0 10px">Solicitações em aberto do setor</p><div id="co-urg"></div></div>
+    <div class="box"><div class="pill">Prioridade definida pela Célula</div><p class="muted" style="margin:0 0 10px">Solicitações em aberto <span class="co-ds">do setor</span></p><div id="co-prio"></div></div>
+    <div class="box"><div class="pill">Urgência pedida pelo setor</div><p class="muted" style="margin:0 0 10px">Solicitações em aberto <span class="co-ds">do setor</span></p><div id="co-urg"></div></div>
   </div>
-  <h3 class="sec-t">Solicitações do setor</h3>
+  <h3 class="sec-t">Solicitações <span class="co-ds">do setor</span></h3>
   <div class="filt">
     <input type="search" id="co-busca" placeholder="Buscar por protocolo, pedido ou solicitante" aria-label="Buscar nas solicitações do setor">
     <select id="co-disc" aria-label="Disciplina"></select>
@@ -462,8 +468,9 @@ nav .atabs button{padding:14px 0 5px;font-weight:450}
   </div>
   <div id="co-lista"><p class="empty">Carregando…</p></div>
   <p class="note">Nº na fila: posição na ordem de atendimento da disciplina, entre os pedidos em andamento de todos os setores.</p>
-  <h3 class="sec-t">Famílias entregues ao setor</h3>
+  <h3 class="sec-t">Famílias entregues <span id="co-fam-t">ao setor</span></h3>
   <div id="co-fam"></div>
+  </div>
 </section>
 
 <section data-view="admin" hidden>
@@ -656,7 +663,8 @@ async function api(acao,d={},tent=0){if(!API)throw{code:'sem-api',msg:'O portal 
  return j}
 function mostrarEntrada(msg){document.body.classList.add('bloq');$('#who').hidden=true;avisoEnt(msg||'',!!msg);const n=guarda.get('pcb-ult-nome'),em=guarda.get('pcb-ult-email');if(n&&!$('#ent-nome').value)$('#ent-nome').value=n;if(em&&!$('#ent-email').value)$('#ent-email').value=em.endsWith(DOM)?em.slice(0,-DOM.length):em;$('#ent-lembrar').checked=true;
  setTimeout(()=>{fantasma();try{(!$('#ent-nome').value?$('#ent-nome'):!$('#ent-setor').value?$('#ent-setor'):!$('#ent-funcao').value?$('#ent-funcao'):$('#ent-email')).focus()}catch(e){}},0)}
-function liberar(){document.body.classList.remove('bloq');$('#who').hidden=false;$('#who-n').textContent=sess.nome+' · '+(sess.coord?'Coordenação '+sess.coord:sess.setor);$('#nav-coord').hidden=!sess.coord;$('#who-n').title=sess.email;$('#nav-admin').hidden=!adm;$('#f-quem').innerHTML=`Pedido em nome de <b>${esc(sess.nome)}</b> · ${esc(sess.setor)} · ${esc(sess.email)}`}
+function ehCoord(){return !!sess&&(!!sess.coord||(sess.funcao==='Coordenador(a)'&&!!sess.setor&&sess.setor!=='Outro'))}
+function liberar(){document.body.classList.remove('bloq');$('#who').hidden=false;$('#who-n').textContent=[sess.nome,sess.funcao,sess.setor].filter(Boolean).join(' · ');$('#nav-coord').hidden=!ehCoord();$('#who-n').title=sess.email;$('#nav-admin').hidden=!adm;$('#f-quem').innerHTML=`Pedido em nome de <b>${esc(sess.nome)}</b> · ${esc(sess.setor)} · ${esc(sess.email)}`}
 function sair(msg){aviso('');sess=null;adm=false;coordPed=[];coordCarregado=false;$('#nav-coord').hidden=true;guarda.del('pcb-sessao');guarda.del('pcb-sessao',true);admSair();meus=[];filaDocs=[];renderMeus();renderFila();mostrarEntrada(msg);if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
 $('#sair').addEventListener('click',()=>sair(''));
 $('#ent-email').addEventListener('input',()=>{fantasma();if($('#ent-email').classList.contains('erro-campo'))avisoEnt('')});
@@ -707,8 +715,8 @@ function renderInd(){if(!tplOk){$('#ind-res').textContent='Carregando as atualiz
 function marcar(m){$$('[data-meses]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.meses===m)))}
 $$('[data-meses]').forEach(b=>b.addEventListener('click',()=>{const m=+b.dataset.meses;if(m){const t=new Date();t.setMonth(t.getMonth()-m);desde.value=ISO(t)}else desde.value='';marcar(b.dataset.meses);renderInd()}));
 desde.addEventListener('input',()=>{marcar('');renderInd()});
-$('#ind-copiar').addEventListener('click',async()=>{const l=renderInd();const txt='Indicações de atualização do template'+(discSel?' de '+discSel:'')+' desde '+(desde.value?F(desde.value):'o início do registro')+':\n'+l.map(u=>'- '+F(u.data)+' | '+u.item+': '+u.acao).join('\n');
- try{await navigator.clipboard.writeText(txt);$('#ind-msg').textContent='Lista copiada.'}catch(e){$('#ind-msg').textContent='Não foi possível copiar neste navegador.'}});
+$('#ind-copiar').addEventListener('click',async()=>{const l=renderInd();const txt='Indicações de atualização do template'+(discSel?' de '+discSel:'')+' desde '+(desde.value?F(desde.value):'o início do registro')+':\n'+l.map(u=>'☐ '+F(u.data)+' | '+u.item+': '+u.acao).join('\n');
+ try{await navigator.clipboard.writeText(txt);$('#ind-msg').textContent='Checklist copiado.'}catch(e){$('#ind-msg').textContent='Não foi possível copiar neste navegador.'}});
 {const t=new Date();t.setMonth(t.getMonth()-3);desde.value=ISO(t);marcar('3');renderInd()}
 
 /* histórico */
@@ -1099,7 +1107,7 @@ $('#senha-f').addEventListener('submit',async e=>{e.preventDefault();const em=$(
  try{const r=await api('entrarAdm',{email:em,senha:s});admSess={token:r.token,nome:r.nome,email:r.email,x:Date.now()+11.5*36e5};admTok=r.token;admLiberado=true;guarda.set('pcb-adm',JSON.stringify(admSess),true);$('#senha-m').textContent='';fecharSenha();carregarAdm();if(location.hash==='#admin')ir('admin');else location.hash='admin'}
  catch(x){$('#senha-m').textContent=x.msg||(x.code==='rede'?'Sem conexão com o servidor. Tente de novo.':'Não foi possível entrar agora.');$('#senha-i').select()}
  finally{b.disabled=false}});
-function ir(v){if(!VIEWS.includes(v)||(v==='admin'&&!adm)||(v==='coord'&&!(sess&&sess.coord)))v='template';if(v==='coord'&&!coordCarregado)carregarCoord();if(v==='admin'&&!admLiberado){if(sess)pedirSenha();v=ultimaView;if(location.hash==='#admin')history.replaceState(null,'','#'+v)}if(v==='admin'&&!admCarregado)carregarAdm();if(v!=='admin')ultimaView=v;const emAdm=v==='admin';document.body.classList.toggle('modo-adm',emAdm);
+function ir(v){if(!v&&ehCoord())v='coord';if(!VIEWS.includes(v)||(v==='admin'&&!adm)||(v==='coord'&&!ehCoord()))v='template';if(v==='coord'&&!coordCarregado)carregarCoord();if(v==='admin'&&!admLiberado){if(sess)pedirSenha();v=ultimaView;if(location.hash==='#admin')history.replaceState(null,'','#'+v)}if(v==='admin'&&!admCarregado)carregarAdm();if(v!=='admin')ultimaView=v;const emAdm=v==='admin';document.body.classList.toggle('modo-adm',emAdm);
  $$('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);$$('nav [data-ir]').forEach(a=>a.setAttribute('aria-current',a.dataset.ir===v?'page':'false'));
  const b=$('#nav-admin');if(b){b.textContent=emAdm?'Área do projetista':'Área de administração';b.setAttribute('href',emAdm?'#'+ultimaView:'#admin');b.dataset.ir=emAdm?ultimaView:'admin';b.removeAttribute('aria-current')}}
 addEventListener('hashchange',()=>{ir(location.hash.slice(1));const n=document.querySelector('nav');if(location.hash==='#admin'&&scrollY<n.offsetTop)scrollTo({top:n.offsetTop});else if(scrollY>n.offsetTop)scrollTo({top:n.offsetTop})});
@@ -1113,7 +1121,7 @@ function carregar(){if(!sess)return Promise.resolve();if(carregando)return carre
   if(r.eu){adm=!!r.eu.admin;sess.admin=adm;salvarSessao();$('#nav-admin').hidden=!adm}
   setTemplate(r.template||[]);aplicaCfg(r.config&&r.config.fila);
   filaDocs=r.fila||[];filaIds=new Set(filaDocs.map(p=>p.protocolo));meus=(r.meus||[]).map(N);
-  renderMeus();renderFila();renderEst();if(adm)renderCfgEd();$('#n-fila').textContent='';if(sess&&sess.coord)carregarCoord()}
+  renderMeus();renderFila();renderEst();if(adm)renderCfgEd();$('#n-fila').textContent='';if(ehCoord())carregarCoord()}
  catch(x){if(x.code!=='sessao')$('#n-fila').textContent='Não foi possível carregar os dados agora. Eles aparecem assim que a conexão voltar.';if(!tplOk&&x.code!=='sessao')$('#hist').innerHTML='<p class="empty">Não foi possível carregar o histórico agora. Recarregue a página em instantes.</p>'}
  finally{carregando=null}})();return carregando}
 async function carregarAdm(){if(!admTok)return;$('#n-adm').textContent=admCarregado?'':'Carregando os pedidos…';
@@ -1129,21 +1137,21 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* coordenação: solicitações do setor, com urgência, prioridade, posição na fila e prazos */
 const COORD_SET=SETORES.filter(s=>s!=='Célula BIM'&&s!=='Outro');
 const FUNCOES=['Coordenador(a)','Arquiteto(a)','Engenheiro(a)','Orçamentista','Analista','Técnico(a) em edificações','Validador(a)','Estagiário(a)','Outra'];
-let coordPed=[],coordCarregado=false;
+let coordPed=[],coordCarregado=false,coordSetor='',coordTodos=false;
 const CO_NIV=['Urgente','Alta','Média','Baixa'];
 function posFila(){const m={};const f=filaItens().filter(p=>p.status==='Em andamento'&&p.tipo!=='suporte');DISC.forEach(d=>{f.filter(p=>p.disciplina===d).sort(ordProx).forEach((p,i)=>{m[p.protocolo]=i+1})});return m}
-async function carregarCoord(){if(!sess||!sess.coord)return;try{const r=await api('coordDados');coordPed=(r.pedidos||[]).map(N);coordCarregado=true;$('#co-nota').textContent='';renderCoord()}catch(x){if(x.code!=='sessao')$('#co-nota').textContent='Não foi possível carregar as solicitações do setor agora.'}}
+async function carregarCoord(){if(!ehCoord())return;const nt=$('#co-nota');try{const r=await api('coordDados');coordPed=(r.pedidos||[]).map(N);coordSetor=r.setor||sess.setor;coordTodos=!!r.todos;coordCarregado=true;nt.textContent='';nt.classList.remove('co-pend');$('#co-corpo').hidden=false;renderCoord()}catch(x){if(x.code==='coord-pendente'){coordCarregado=false;$('#co-corpo').hidden=true;nt.classList.add('co-pend');nt.textContent=x.msg;$('#co-setor').textContent='· '+(sess.setor==='Célula BIM'?'todos os setores':sess.setor);$$('.co-ds').forEach(e=>{if(e.dataset.o===undefined)e.dataset.o=e.textContent;e.textContent=sess.setor==='Célula BIM'?'de todos os setores':e.dataset.o})}else if(x.code!=='sessao')nt.textContent='Não foi possível carregar as solicitações agora.'}}
 function coBarras(l,ch){const c=CO_NIV.map(n=>[n,l.filter(p=>p[ch]===n).length]);const sem=l.filter(p=>!CO_NIV.includes(p[ch])).length;if(sem)c.push(['Sem definição',sem]);const mx=Math.max(1,...c.map(x=>x[1]));
  return l.length?`<div class="bars">${c.map(([n,k])=>`<div class="bar"><span>${esc(n)}</span><i style="width:${(k/mx*100).toFixed(1)}%"></i><b>${k}</b></div>`).join('')}</div>`:'<p class="empty">Nada em aberto.</p>'}
-function renderCoord(){if(!sess||!sess.coord)return;$('#co-setor').textContent='· '+sess.coord;
+function renderCoord(){if(!ehCoord()||!coordCarregado)return;$('#co-setor').textContent='· '+(coordTodos?'todos os setores':coordSetor);$$('.co-ds').forEach(e=>{if(e.dataset.o===undefined)e.dataset.o=e.textContent;e.textContent=coordTodos?'de todos os setores':e.dataset.o});$('#co-fam-t').textContent=coordTodos?'aos setores':'ao setor';
  const pos=posFila(),mes=hojeISO().slice(0,7),l=coordPed,ab=l.filter(ativo),and=ab.filter(p=>p.status==='Em andamento'),pend=ab.filter(p=>p.status==='Informações pendentes'),ven=ab.filter(vencido),cm=l.filter(p=>CONCL.includes(p.status)&&String(p.concluidoEm||'').startsWith(mes));
- const K=[['Em aberto',ab.length,'solicitações do setor'],['Em andamento',and.length,'na fila de atendimento'],['Informações pendentes',pend.length,'aguardando o setor'],['Prazos vencidos',ven.length,'em aberto',ven.length>0],['Concluídas',cm.length,'em '+MESX[new Date().getMonth()]],['Total',l.length,'desde o início do registro']];
+ const K=[['Em aberto',ab.length,coordTodos?'de todos os setores':'solicitações do setor'],['Em andamento',and.length,'na fila de atendimento'],['Informações pendentes',pend.length,'aguardando o setor'],['Prazos vencidos',ven.length,'em aberto',ven.length>0],['Concluídas',cm.length,'em '+MESX[new Date().getMonth()]],['Total',l.length,'desde o início do registro']];
  $('#co-kpis').innerHTML=K.map(([t,n,s,al])=>`<div class="kpi${al?' alerta':''}"><strong>${n}</strong><span>${t}</span><small>${esc(s)}</small></div>`).join('');
  $('#co-prio').innerHTML=coBarras(ab,'prioridade');$('#co-urg').innerHTML=coBarras(ab,'urgencia');
  const q=norm($('#co-busca').value),st=$('#co-st').value,ds=$('#co-disc').value;
- const f=l.filter(p=>(!ds||p.disciplina===ds)&&(st===''||(st==='ativos'?ativo(p):st==='vencidos'?vencido(p):p.status===st))&&(!q||norm(p.protocolo+' '+p.titulo+' '+(p.nome||'')+' '+(p.nomeFamilia||'')).includes(q))).sort((a,b)=>(ativo(b)-ativo(a))||((pos[a.protocolo]||1e4)-(pos[b.protocolo]||1e4))||ordProx(a,b));
+ const f=l.filter(p=>(!ds||p.disciplina===ds)&&(st===''||(st==='ativos'?ativo(p):st==='vencidos'?vencido(p):p.status===st))&&(!q||norm(p.protocolo+' '+p.titulo+' '+(p.nome||'')+' '+(p.setor||'')+' '+(p.nomeFamilia||'')).includes(q))).sort((a,b)=>(ativo(b)-ativo(a))||((pos[a.protocolo]||1e4)-(pos[b.protocolo]||1e4))||ordProx(a,b));
  $('#co-n').textContent=l.length?f.length+' de '+l.length+' solicitações':'';
- $('#co-lista').innerHTML=f.length?tbl(['Nº na fila','Solicitação','Disciplina','Urgência pedida','Prioridade','Prazo','Status'],f.map(p=>`<tr><td class="n">${pos[p.protocolo]?`<b>${pos[p.protocolo]}º</b>`:p.status==='Informações pendentes'?'Aguardando informações':'—'}</td><td><b>${esc(p.titulo)}</b><br><span class="muted">${esc(p.protocolo)}${p.nome&&p.nome!=='Não informado'?' · '+esc(p.nome):''}${p.criadoEm?' · '+F(String(p.criadoEm).slice(0,10)):''}</span>${p.nomeFamilia?`<br>Família: ${esc(p.nomeFamilia)}`:''}${p.onde?`<br>Onde: ${esc(p.onde)}`:''}</td><td>${esc(p.disciplina||TN[p.tipo]||'—')}</td><td>${NIV.hasOwnProperty(p.urgencia)?`<span class="${prc(p.urgencia)}">${esc(p.urgencia)}</span>`:'—'}</td><td>${p.prioridade?`<span class="${prc(p.prioridade)}">${esc(p.prioridade)}</span>`:'A definir'}</td><td class="n${vencido(p)?' venc':''}">${esc(prazoTxt(p))}</td><td><span class="${stc(p.status)}">${esc(p.status)}</span></td></tr>`).join('')):`<p class="empty">${l.length?'Nenhuma solicitação com esses filtros.':'Nenhuma solicitação do setor registrada ainda.'}</p>`;
+ $('#co-lista').innerHTML=f.length?tbl(['Nº na fila','Solicitação',...(coordTodos?['Setor']:[]),'Disciplina','Urgência pedida','Prioridade','Prazo','Status'],f.map(p=>`<tr><td class="n">${pos[p.protocolo]?`<b>${pos[p.protocolo]}º</b>`:p.status==='Informações pendentes'?'Aguardando informações':'—'}</td><td><b>${esc(p.titulo)}</b><br><span class="muted">${esc(p.protocolo)}${p.nome&&p.nome!=='Não informado'?' · '+esc(p.nome):''}${p.criadoEm?' · '+F(String(p.criadoEm).slice(0,10)):''}</span>${p.nomeFamilia?`<br>Família: ${esc(p.nomeFamilia)}`:''}${p.onde?`<br>Onde: ${esc(p.onde)}`:''}</td>${coordTodos?`<td>${esc(p.setor||'—')}</td>`:''}<td>${esc(p.disciplina||TN[p.tipo]||'—')}</td><td>${NIV.hasOwnProperty(p.urgencia)?`<span class="${prc(p.urgencia)}">${esc(p.urgencia)}</span>`:'—'}</td><td>${p.prioridade?`<span class="${prc(p.prioridade)}">${esc(p.prioridade)}</span>`:'A definir'}</td><td class="n${vencido(p)?' venc':''}">${esc(prazoTxt(p))}</td><td><span class="${stc(p.status)}">${esc(p.status)}</span></td></tr>`).join('')):`<p class="empty">${l.length?'Nenhuma solicitação com esses filtros.':'Nenhuma solicitação do setor registrada ainda.'}</p>`;
  const fam=l.filter(p=>CONCL.includes(p.status)&&(p.nomeFamilia||p.onde)).sort(ORD.concl);
  $('#co-fam').innerHTML=fam.length?tbl(['Família','Onde encontrar','Solicitação','Concluída em'],fam.map(p=>`<tr><td><b>${esc(p.nomeFamilia||'—')}</b></td><td>${esc(p.onde||'—')}</td><td>${esc(p.titulo)}<br><span class="muted">${esc(p.protocolo)}</span></td><td class="n">${p.concluidoEm?F(p.concluidoEm):'—'}</td></tr>`).join('')):'<p class="empty">Nenhuma família entregue com nome registrado ainda.</p>'}
 $('#co-disc').innerHTML=opts(DISC,'Todas as disciplinas');
