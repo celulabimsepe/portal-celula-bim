@@ -227,6 +227,14 @@ body.bloq nav,body.bloq main,body.bloq footer{display:none}
 .axs img[data-ax]:not([src]){background:var(--sky)}
 .axs img.ax-erro{background:#f3f3f3}
 #nav-coord[hidden]{display:none!important}
+body.bloq header{display:none}
+.ent-topo{background:#0f2758;color:#c9d6f2}
+.ent-topo-in{max-width:760px;margin:0 auto;padding:8px 20px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;font-size:12px;line-height:1.35}
+.ent-topo-in b{color:#fff;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+.aviso-topo{background:#fff7e0;border-bottom:1px solid #f0d58a;font-size:14px}
+.aviso-topo[hidden]{display:none}
+.aviso-topo .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-block:10px}
+.aviso-topo button{background:none;border:0;font-size:22px;line-height:1;cursor:pointer;color:inherit;padding:0 4px;min-height:0}
 .email-box{position:relative;margin-top:6px}
 .email-fant{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none;white-space:pre;overflow:hidden;box-sizing:border-box}
 .email-med{visibility:hidden}
@@ -253,12 +261,15 @@ body.bloq nav,body.bloq main,body.bloq footer{display:none}
     <a href="#admin" data-ir="admin" class="adm-link" hidden id="nav-admin">Área de administração</a>
   </div>
 </header>
-<div id="entrada" class="entrada">
+<div id="entrada">
+  <div class="ent-topo"><div class="ent-topo-in"><span>Governo do Estado de Pernambuco · SEPE | Secretaria de Projetos Estratégicos</span><b>Portal da Célula BIM</b></div></div>
+  <div class="entrada">
   <form id="ent-f" class="ent-card" novalidate>
     <h2>Entrar no portal</h2>
-    <p class="muted">Informe seu nome, o seu setor e o e-mail institucional cadastrado no hub SEPE. Coordenadores escolhem a opção de coordenação do seu setor.</p>
+    <p class="muted">Informe seu nome, o e-mail institucional cadastrado, seu setor e função. Coordenadores escolhem a opção de coordenação do seu setor.</p>
     <label>Insira seu nome<input id="ent-nome" autocomplete="name" required maxlength="60"></label>
     <label>Setor<select id="ent-setor" required></select></label>
+    <label>Função<select id="ent-funcao" required></select></label>
     <label for="ent-email">E-mail institucional</label>
     <div class="email-box"><input id="ent-email" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="120" aria-describedby="ent-dica"><span class="email-fant" id="ent-fant" aria-hidden="true"><span class="email-med" id="ent-med"></span><span class="email-suf">@sepe.pe.gov.br</span></span></div>
     <p class="note" id="ent-dica">Digite só o começo do e-mail: o final @sepe.pe.gov.br já vem preenchido. Se o seu e-mail for de outro domínio, digite o endereço completo.</p>
@@ -266,6 +277,7 @@ body.bloq nav,body.bloq main,body.bloq footer{display:none}
     <div class="row"><button class="btn" id="ent-btn">Entrar</button><span class="note" id="ent-m" aria-live="polite"></span></div>
     <p class="note ent-ajuda">Em casos de problema para conectar, confira se o seu e-mail está correto. Se o problema persistir, entre em contato com a Célula BIM para incluir seu e-mail na lista de acesso.</p>
   </form>
+  </div>
 </div>
 <nav aria-label="Seções do portal"><div class="wrap">
   <a href="#template" data-ir="template">Template</a>
@@ -282,6 +294,7 @@ body.bloq nav,body.bloq main,body.bloq footer{display:none}
   </div>
 </div><div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div></nav>
 
+<div class="aviso-topo" id="aviso" hidden><div class="wrap"><span id="aviso-t"></span><button type="button" id="aviso-x" aria-label="Fechar aviso">×</button></div></div>
 <main class="wrap">
 <section data-view="template">
   <div class="discbar">
@@ -604,23 +617,24 @@ async function api(acao,d={}){if(!API)throw{code:'sem-api',msg:'O portal ainda n
  if(j&&j.erro){if(j.erro==='sessao'&&acao!=='entrar')sair('Sua sessão terminou. Entre de novo.');else if(j.erro==='sessao-adm')admSair('A sessão da administração terminou. Entre de novo.');throw{code:j.erro,msg:j.msg||''}}
  return j}
 function mostrarEntrada(msg){document.body.classList.add('bloq');$('#who').hidden=true;avisoEnt(msg||'',!!msg);const n=guarda.get('pcb-ult-nome'),em=guarda.get('pcb-ult-email');if(n&&!$('#ent-nome').value)$('#ent-nome').value=n;if(em&&!$('#ent-email').value)$('#ent-email').value=em.endsWith(DOM)?em.slice(0,-DOM.length):em;$('#ent-lembrar').checked=guarda.get('pcb-lembrar')==='1';
- setTimeout(()=>{fantasma();try{(!$('#ent-nome').value?$('#ent-nome'):!$('#ent-setor').value?$('#ent-setor'):$('#ent-email')).focus()}catch(e){}},0)}
+ setTimeout(()=>{fantasma();try{(!$('#ent-nome').value?$('#ent-nome'):!$('#ent-setor').value?$('#ent-setor'):!$('#ent-funcao').value?$('#ent-funcao'):$('#ent-email')).focus()}catch(e){}},0)}
 function liberar(){document.body.classList.remove('bloq');$('#who').hidden=false;$('#who-n').textContent=sess.nome+' · '+(sess.coord?'Coordenação '+sess.coord:sess.setor);$('#nav-coord').hidden=!sess.coord;$('#who-n').title=sess.email;$('#nav-admin').hidden=!adm;$('#f-quem').innerHTML=`Pedido em nome de <b>${esc(sess.nome)}</b> · ${esc(sess.setor)} · ${esc(sess.email)}`}
-function sair(msg){sess=null;adm=false;coordPed=[];coordCarregado=false;$('#nav-coord').hidden=true;guarda.del('pcb-sessao');guarda.del('pcb-sessao',true);admSair();meus=[];filaDocs=[];renderMeus();renderFila();mostrarEntrada(msg);if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
+function sair(msg){aviso('');sess=null;adm=false;coordPed=[];coordCarregado=false;$('#nav-coord').hidden=true;guarda.del('pcb-sessao');guarda.del('pcb-sessao',true);admSair();meus=[];filaDocs=[];renderMeus();renderFila();mostrarEntrada(msg);if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
 $('#sair').addEventListener('click',()=>sair(''));
 $('#ent-email').addEventListener('input',()=>{fantasma();if($('#ent-email').classList.contains('erro-campo'))avisoEnt('')});
 addEventListener('resize',()=>{if(document.body.classList.contains('bloq'))fantasma()});
-$('#ent-f').addEventListener('submit',async e=>{e.preventDefault();const nome=$('#ent-nome').value.trim(),setor=$('#ent-setor').value,email=emailFinal(),lembrar=$('#ent-lembrar').checked;
+$('#ent-f').addEventListener('submit',async e=>{e.preventDefault();const nome=$('#ent-nome').value.trim(),setor=$('#ent-setor').value,funcao=$('#ent-funcao').value,email=emailFinal(),lembrar=$('#ent-lembrar').checked;
  if(!nome){avisoEnt('Insira seu nome.',1,'#ent-nome');return}
  if(!setor){avisoEnt('Escolha o seu setor.',1,'#ent-setor');return}
+ if(!funcao){avisoEnt('Escolha a sua função.',1,'#ent-funcao');return}
  if(!email){avisoEnt('Preencha o e-mail institucional.',1,'#ent-email');return}
  if(!emailOk(email)){avisoEnt('O e-mail parece incorreto. Confira o endereço.',1,'#ent-email');return}
  if(!API){avisoEnt('O portal ainda não foi ligado à planilha.',1);return}
  const b=$('#ent-btn');b.disabled=true;avisoEnt('Conferindo…');
- try{const r=await api('entrar',{nome,email,setor,lembrar});sess={token:r.token,nome:r.nome,email:r.email,setor:r.setor,coord:r.coord||'',admin:!!r.admin,lembrar,x:Number(r.x)||Date.now()+(lembrar?29*864e5:11*36e5)};adm=sess.admin;salvarSessao();
-  if(lembrar){guarda.set('pcb-lembrar','1');guarda.set('pcb-ult-nome',nome);guarda.set('pcb-ult-email',r.email);guarda.set('pcb-ult-setor',setor)}else{['pcb-lembrar','pcb-ult-nome','pcb-ult-email','pcb-ult-setor'].forEach(k=>guarda.del(k))}
-  avisoEnt('');liberar();ir(location.hash.slice(1));carregar()}
- catch(x){if(x.code==='nao-cadastrado')avisoEnt('O e-mail '+email+' pode estar incorreto ou não estar cadastrado. Confira o endereço e tente de novo.',1,'#ent-email');else if(x.code==='nao-coordenador')avisoEnt(x.msg,1,'#ent-setor');else avisoEnt(x.code==='rede'?'Sem conexão com o servidor. Tente de novo em instantes.':(x.msg||'Não foi possível entrar agora.'),1)}
+ try{const r=await api('entrar',{nome,email,setor,funcao,lembrar});sess={token:r.token,nome:r.nome,email:r.email,setor:r.setor,funcao:r.funcao||funcao,coord:r.coord||'',admin:!!r.admin,lembrar,x:Number(r.x)||Date.now()+(lembrar?29*864e5:11*36e5)};adm=sess.admin;salvarSessao();
+  if(lembrar){guarda.set('pcb-lembrar','1');guarda.set('pcb-ult-nome',nome);guarda.set('pcb-ult-email',r.email);guarda.set('pcb-ult-setor',setor);guarda.set('pcb-ult-funcao',funcao)}else{['pcb-lembrar','pcb-ult-nome','pcb-ult-email','pcb-ult-setor','pcb-ult-funcao'].forEach(k=>guarda.del(k))}
+  avisoEnt('');liberar();aviso(r.aviso||'');ir(location.hash.slice(1));carregar()}
+ catch(x){if(x.code==='nao-cadastrado')avisoEnt('O e-mail '+email+' pode estar incorreto ou não estar cadastrado. Confira o endereço e tente de novo.',1,'#ent-email');else avisoEnt(x.code==='rede'?'Sem conexão com o servidor. Tente de novo em instantes.':(x.msg||'Não foi possível entrar agora.'),1)}
  finally{b.disabled=false}});
 
 /* cabeçalho */
@@ -1076,6 +1090,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* coordenação: solicitações do setor, com urgência, prioridade, posição na fila e prazos */
 const COORD_SET=SETORES.filter(s=>s!=='Célula BIM'&&s!=='Outro');
+const FUNCOES=['Coordenador(a)','Arquiteto(a)','Engenheiro(a)','Orçamentista','Analista','Técnico(a) em edificações','Validador(a)','Estagiário(a)','Outra'];
 let coordPed=[],coordCarregado=false;
 const CO_NIV=['Urgente','Alta','Média','Baixa'];
 function posFila(){const m={};const f=filaItens().filter(p=>p.status==='Em andamento'&&p.tipo!=='suporte');DISC.forEach(d=>{f.filter(p=>p.disciplina===d).sort(ordProx).forEach((p,i)=>{m[p.protocolo]=i+1})});return m}
@@ -1096,8 +1111,12 @@ function renderCoord(){if(!sess||!sess.coord)return;$('#co-setor').textContent='
 $('#co-disc').innerHTML=opts(DISC,'Todas as disciplinas');
 ['#co-busca','#co-st','#co-disc'].forEach(s=>$(s).addEventListener('input',renderCoord));
 
+function aviso(t){$('#aviso-t').textContent=t||'';$('#aviso').hidden=!t}
+$('#aviso-x').addEventListener('click',()=>aviso(''));
+
 /* início */
-$('#ent-setor').innerHTML=opts(SETORES,'Escolha')+'<optgroup label="Coordenação">'+COORD_SET.map(s=>`<option value="coord:${s}">Coordenador(a) (${s})</option>`).join('')+'</optgroup>';{const st=guarda.get('pcb-ult-setor');if(st&&[...$('#ent-setor').options].some(o=>o.value===st))$('#ent-setor').value=st}
+$('#ent-setor').innerHTML=opts(SETORES,'Escolha');$('#ent-funcao').innerHTML=opts(FUNCOES,'Escolha');
+{const st=guarda.get('pcb-ult-setor'),fu=guarda.get('pcb-ult-funcao');if(st&&SETORES.includes(st))$('#ent-setor').value=st;if(fu&&FUNCOES.includes(fu))$('#ent-funcao').value=fu}
 sess=lerSessao();adm=!!(sess&&sess.admin);
 {const a=lerAdm();if(a&&sess){admSess=a;admTok=a.token;admLiberado=true}}
 if(!API)mostrarEntrada('O portal ainda não foi ligado à planilha. Configure o endereço do servidor em config.js.');
