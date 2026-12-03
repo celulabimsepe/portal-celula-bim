@@ -227,6 +227,15 @@ body.bloq nav,body.bloq main,body.bloq footer{display:none}
 .axs img[data-ax]:not([src]){background:var(--sky)}
 .axs img.ax-erro{background:#f3f3f3}
 #nav-coord[hidden]{display:none!important}
+.email-box{position:relative;margin-top:6px}
+.email-fant{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none;white-space:pre;overflow:hidden;box-sizing:border-box}
+.email-med{visibility:hidden}
+.email-suf,.email-fant.vazio .email-med{visibility:visible;color:var(--muted);opacity:.5}
+#ent-dica{margin:6px 0 0}
+.ent-card label.check{display:flex;gap:10px;align-items:center;margin-top:16px;font-weight:400;cursor:pointer}
+.ent-card label.check input{width:18px;height:18px;min-height:0;margin:0;flex:none}
+#ent-m.erro{color:var(--r);font-weight:600}
+.ent-card .erro-campo{border-color:var(--r)!important;box-shadow:0 0 0 1px var(--r)}
 .co-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin:8px 0 6px}@media(max-width:880px){.co-grid{grid-template-columns:1fr}}
 [data-view=coord] .kpi{cursor:default}
 </style>
@@ -247,12 +256,15 @@ body.bloq nav,body.bloq main,body.bloq footer{display:none}
 <div id="entrada" class="entrada">
   <form id="ent-f" class="ent-card" novalidate>
     <h2>Entrar no portal</h2>
-    <p class="muted">Informe seu nome, o e-mail institucional cadastrado no hub SEPE e o seu setor. Coordenadores escolhem a opção de coordenação do seu setor.</p>
+    <p class="muted">Informe seu nome, o seu setor e o e-mail institucional cadastrado no hub SEPE. Coordenadores escolhem a opção de coordenação do seu setor.</p>
     <label>Insira seu nome<input id="ent-nome" autocomplete="name" required maxlength="60"></label>
-    <label>E-mail institucional<input id="ent-email" type="email" autocomplete="email" required maxlength="120"></label>
     <label>Setor<select id="ent-setor" required></select></label>
+    <label for="ent-email">E-mail institucional</label>
+    <div class="email-box"><input id="ent-email" type="text" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="120" aria-describedby="ent-dica"><span class="email-fant" id="ent-fant" aria-hidden="true"><span class="email-med" id="ent-med"></span><span class="email-suf">@sepe.pe.gov.br</span></span></div>
+    <p class="note" id="ent-dica">Digite só o começo do e-mail: o final @sepe.pe.gov.br já vem preenchido. Se o seu e-mail for de outro domínio, digite o endereço completo.</p>
+    <label class="check"><input type="checkbox" id="ent-lembrar"> Permanecer conectado por 30 dias</label>
     <div class="row"><button class="btn" id="ent-btn">Entrar</button><span class="note" id="ent-m" aria-live="polite"></span></div>
-    <p class="note ent-ajuda">Não consegue entrar? Fale com a Célula BIM para incluir seu e-mail na lista de acesso.</p>
+    <p class="note ent-ajuda">Em casos de problema para conectar, confira se o seu e-mail está correto. Se o problema persistir, entre em contato com a Célula BIM para incluir seu e-mail na lista de acesso.</p>
   </form>
 </div>
 <nav aria-label="Seções do portal"><div class="wrap">
@@ -576,23 +588,39 @@ const novoProt=()=>'SOL-'+ISO(new Date()).replaceAll('-','')+'-'+Math.random().t
 /* sessão: nome + e-mail institucional da lista de acesso; o servidor confere e devolve um token assinado */
 const CFG=window.PORTAL_CONFIG||{},API=String(CFG.api||'').trim();
 const guarda={get:(k,s)=>{try{return(s?sessionStorage:localStorage).getItem(k)}catch(e){return null}},set:(k,v,s)=>{try{(s?sessionStorage:localStorage).setItem(k,v)}catch(e){}},del:(k,s)=>{try{(s?sessionStorage:localStorage).removeItem(k)}catch(e){}}};
-function lerSessao(){try{const s=JSON.parse(guarda.get('pcb-sessao')||'null');if(s&&s.token&&s.setor&&s.x>Date.now())return s}catch(e){}return null}
+function lerSessao(){for(const t of [true,false]){try{const s=JSON.parse(guarda.get('pcb-sessao',t)||'null');if(s&&s.token&&s.setor&&s.x>Date.now())return s}catch(e){}}return null}
+function salvarSessao(){if(!sess)return;if(sess.lembrar){guarda.set('pcb-sessao',JSON.stringify(sess));guarda.del('pcb-sessao',true)}else{guarda.set('pcb-sessao',JSON.stringify(sess),true);guarda.del('pcb-sessao')}}
+/* e-mail: quem digita só o começo recebe o final @sepe.pe.gov.br; outro domínio, só digitando o endereço completo */
+const DOM='@sepe.pe.gov.br';
+const emailFinal=()=>{let v=$('#ent-email').value.trim().replace(/\s+/g,'');if(!v)return'';if(!v.includes('@'))v+=DOM;return v.toLowerCase()};
+const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+function fantasma(){const i=$('#ent-email'),f=$('#ent-fant'),v=i.value,cs=getComputedStyle(i);f.style.padding=`0 ${cs.paddingRight} 0 calc(${cs.paddingLeft} + ${cs.borderLeftWidth})`;f.style.font=cs.font;f.style.letterSpacing=cs.letterSpacing;
+ $('#ent-med').textContent=v||'seu.nome';f.classList.toggle('vazio',!v);f.style.visibility=v.includes('@')||i.scrollWidth>i.clientWidth?'hidden':'visible'}
+function avisoEnt(t,erro,campo){const m=$('#ent-m');m.textContent=t||'';m.classList.toggle('erro',!!erro);$$('#ent-f .erro-campo').forEach(x=>x.classList.remove('erro-campo'));if(campo)$(campo).classList.add('erro-campo')}
 function lerAdm(){try{const a=JSON.parse(guarda.get('pcb-adm',true)||'null');if(a&&a.token&&a.x>Date.now())return a}catch(e){}return null}
 async function api(acao,d={}){if(!API)throw{code:'sem-api',msg:'O portal ainda não foi ligado à planilha.'};const corpo={acao,...d};if(sess&&acao!=='entrar')corpo.token=sess.token;if(admTok&&(acao.startsWith('adm')||acao==='anexo'))corpo.adm=admTok;
  let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(corpo),redirect:'follow'})}catch(e){throw{code:'rede'}}
  let j;try{j=await r.json()}catch(e){throw{code:'resposta'}}
  if(j&&j.erro){if(j.erro==='sessao'&&acao!=='entrar')sair('Sua sessão terminou. Entre de novo.');else if(j.erro==='sessao-adm')admSair('A sessão da administração terminou. Entre de novo.');throw{code:j.erro,msg:j.msg||''}}
  return j}
-function mostrarEntrada(msg){document.body.classList.add('bloq');$('#who').hidden=true;$('#ent-m').textContent=msg||'';const n=guarda.get('pcb-ult-nome'),em=guarda.get('pcb-ult-email');if(n&&!$('#ent-nome').value)$('#ent-nome').value=n;if(em&&!$('#ent-email').value)$('#ent-email').value=em;setTimeout(()=>{try{($('#ent-nome').value?$('#ent-email'):$('#ent-nome')).focus()}catch(e){}},0)}
+function mostrarEntrada(msg){document.body.classList.add('bloq');$('#who').hidden=true;avisoEnt(msg||'',!!msg);const n=guarda.get('pcb-ult-nome'),em=guarda.get('pcb-ult-email');if(n&&!$('#ent-nome').value)$('#ent-nome').value=n;if(em&&!$('#ent-email').value)$('#ent-email').value=em.endsWith(DOM)?em.slice(0,-DOM.length):em;$('#ent-lembrar').checked=guarda.get('pcb-lembrar')==='1';
+ setTimeout(()=>{fantasma();try{(!$('#ent-nome').value?$('#ent-nome'):!$('#ent-setor').value?$('#ent-setor'):$('#ent-email')).focus()}catch(e){}},0)}
 function liberar(){document.body.classList.remove('bloq');$('#who').hidden=false;$('#who-n').textContent=sess.nome+' · '+(sess.coord?'Coordenação '+sess.coord:sess.setor);$('#nav-coord').hidden=!sess.coord;$('#who-n').title=sess.email;$('#nav-admin').hidden=!adm;$('#f-quem').innerHTML=`Pedido em nome de <b>${esc(sess.nome)}</b> · ${esc(sess.setor)} · ${esc(sess.email)}`}
-function sair(msg){sess=null;adm=false;coordPed=[];coordCarregado=false;$('#nav-coord').hidden=true;guarda.del('pcb-sessao');admSair();meus=[];filaDocs=[];renderMeus();renderFila();mostrarEntrada(msg);if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
+function sair(msg){sess=null;adm=false;coordPed=[];coordCarregado=false;$('#nav-coord').hidden=true;guarda.del('pcb-sessao');guarda.del('pcb-sessao',true);admSair();meus=[];filaDocs=[];renderMeus();renderFila();mostrarEntrada(msg);if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
 $('#sair').addEventListener('click',()=>sair(''));
-$('#ent-f').addEventListener('submit',async e=>{e.preventDefault();const nome=$('#ent-nome').value.trim(),email=$('#ent-email').value.trim(),setor=$('#ent-setor').value;
- if(!nome||!email||!setor){$('#ent-m').textContent='Informe nome, e-mail institucional e setor.';return}
- if(!API){$('#ent-m').textContent='O portal ainda não foi ligado à planilha.';return}
- const b=$('#ent-btn');b.disabled=true;$('#ent-m').textContent='Conferindo…';
- try{const r=await api('entrar',{nome,email,setor});sess={token:r.token,nome:r.nome,email:r.email,setor:r.setor,coord:r.coord||'',admin:!!r.admin,x:Date.now()+29*864e5};adm=sess.admin;guarda.set('pcb-sessao',JSON.stringify(sess));guarda.set('pcb-ult-nome',nome);guarda.set('pcb-ult-email',r.email);guarda.set('pcb-ult-setor',setor);$('#ent-m').textContent='';liberar();ir(location.hash.slice(1));carregar()}
- catch(x){$('#ent-m').textContent=x.code==='nao-cadastrado'?'Este e-mail não está na lista de acesso. Confira o endereço ou fale com a Célula BIM.':x.code==='rede'?'Sem conexão com o servidor. Tente de novo em instantes.':(x.msg||'Não foi possível entrar agora.')}
+$('#ent-email').addEventListener('input',()=>{fantasma();if($('#ent-email').classList.contains('erro-campo'))avisoEnt('')});
+addEventListener('resize',()=>{if(document.body.classList.contains('bloq'))fantasma()});
+$('#ent-f').addEventListener('submit',async e=>{e.preventDefault();const nome=$('#ent-nome').value.trim(),setor=$('#ent-setor').value,email=emailFinal(),lembrar=$('#ent-lembrar').checked;
+ if(!nome){avisoEnt('Insira seu nome.',1,'#ent-nome');return}
+ if(!setor){avisoEnt('Escolha o seu setor.',1,'#ent-setor');return}
+ if(!email){avisoEnt('Preencha o e-mail institucional.',1,'#ent-email');return}
+ if(!emailOk(email)){avisoEnt('O e-mail parece incorreto. Confira o endereço.',1,'#ent-email');return}
+ if(!API){avisoEnt('O portal ainda não foi ligado à planilha.',1);return}
+ const b=$('#ent-btn');b.disabled=true;avisoEnt('Conferindo…');
+ try{const r=await api('entrar',{nome,email,setor,lembrar});sess={token:r.token,nome:r.nome,email:r.email,setor:r.setor,coord:r.coord||'',admin:!!r.admin,lembrar,x:Number(r.x)||Date.now()+(lembrar?29*864e5:11*36e5)};adm=sess.admin;salvarSessao();
+  if(lembrar){guarda.set('pcb-lembrar','1');guarda.set('pcb-ult-nome',nome);guarda.set('pcb-ult-email',r.email);guarda.set('pcb-ult-setor',setor)}else{['pcb-lembrar','pcb-ult-nome','pcb-ult-email','pcb-ult-setor'].forEach(k=>guarda.del(k))}
+  avisoEnt('');liberar();ir(location.hash.slice(1));carregar()}
+ catch(x){if(x.code==='nao-cadastrado')avisoEnt('O e-mail '+email+' pode estar incorreto ou não estar cadastrado. Confira o endereço e tente de novo.',1,'#ent-email');else if(x.code==='nao-coordenador')avisoEnt(x.msg,1,'#ent-setor');else avisoEnt(x.code==='rede'?'Sem conexão com o servidor. Tente de novo em instantes.':(x.msg||'Não foi possível entrar agora.'),1)}
  finally{b.disabled=false}});
 
 /* cabeçalho */
@@ -670,7 +698,7 @@ $('#f-disc').addEventListener('change',renderEst);
 const emAtend=()=>tipoSel==='suporte'&&($('input[name=atendimento]:checked')||{}).value==='Em atendimento';
 setTipo(tipoSel);
 const LEMB=['f-tel','f-disc'];
-function lembrar(){try{LEMB.forEach(i=>localStorage.setItem('pcb-'+i,$('#'+i).value))}catch(e){}}
+function lembrar(){if(!sess||!sess.lembrar){try{LEMB.forEach(i=>localStorage.removeItem('pcb-'+i))}catch(e){}return}try{LEMB.forEach(i=>localStorage.setItem('pcb-'+i,$('#'+i).value))}catch(e){}}
 function restaurar(){try{LEMB.forEach(i=>{const v=localStorage.getItem('pcb-'+i);if(v)$('#'+i).value=v})}catch(e){}}
 restaurar();
 
@@ -1030,7 +1058,7 @@ let ultCarga=0,carregando=null;
 function aplicaCfg(d){d=d||{};cfgFila={porDisciplina:d.porDisciplina&&typeof d.porDisciplina==='object'?d.porDisciplina:{},familiasDia:Number(d.familiasDia)>=1?Number(d.familiasDia):3,internas:Number(d.demandasInternas)>=0&&d.demandasInternas!=null?Number(d.demandasInternas):0,validada:!!d.validada}}
 function carregar(){if(!sess)return Promise.resolve();if(carregando)return carregando;
  carregando=(async()=>{try{const r=await api('dados');ultCarga=Date.now();
-  if(r.eu){adm=!!r.eu.admin;sess.admin=adm;guarda.set('pcb-sessao',JSON.stringify(sess));$('#nav-admin').hidden=!adm}
+  if(r.eu){adm=!!r.eu.admin;sess.admin=adm;salvarSessao();$('#nav-admin').hidden=!adm}
   setTemplate(r.template||[]);aplicaCfg(r.config&&r.config.fila);
   filaDocs=r.fila||[];filaIds=new Set(filaDocs.map(p=>p.protocolo));meus=(r.meus||[]).map(N);
   renderMeus();renderFila();renderEst();if(adm)renderCfgEd();$('#n-fila').textContent='';if(sess&&sess.coord)carregarCoord()}
