@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="versao-site" content="20261203163038">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Portal da Célula BIM</title>
@@ -283,7 +284,7 @@ nav .atabs button{padding:14px 0 5px;font-weight:450}
 .obs-sem{font-size:14px;color:var(--mut);margin:2px 0 22px;padding-left:10px;border-left:3px solid var(--line)}
 @media(min-width:900px){.hdr-dir{left:calc(100% * 5 / 6 + var(--fx, 25%) / 6)}}
 .who-l2{display:block;margin-top:2px}
-.tag.acao{background:#0f2758;color:#fff}
+.tag.acao{background:#5f6673;color:#fff}
 #ent-m.erro{color:#9b1c24;font-weight:600}
 .ent-card .erro-campo{border-color:#9b1c24!important;box-shadow:0 0 0 1px #9b1c24}
 .co-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin:8px 0 6px}@media(max-width:880px){.co-grid{grid-template-columns:1fr}}
@@ -673,6 +674,9 @@ function ehCoord(){return !!sess&&(!!sess.coord||!!sess.coordTab||(sess.funcao==
 function liberar(){document.body.classList.remove('bloq');$('#who').hidden=false;$('#who-n').textContent=[sess.nome,sess.funcao].filter(Boolean).join(' · ');$('#who-s').textContent=sess.setor||'';$('#nav-coord').hidden=!ehCoord();$('#who-n').title=sess.email;$('#nav-admin').hidden=!adm;$('#f-quem').innerHTML=`Pedido em nome de <b>${esc(sess.nome)}</b> · ${esc(sess.setor)} · ${esc(sess.email)}`}
 function sair(msg){aviso('');sess=null;adm=false;coordPed=[];coordCarregado=false;$('#nav-coord').hidden=true;guarda.del('pcb-sessao');guarda.del('pcb-sessao',true);admSair();meus=[];filaDocs=[];renderMeus();renderFila();mostrarEntrada(msg);if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
 $('#sair').addEventListener('click',()=>sair(''));
+const VERSAO_SITE=(document.querySelector('meta[name=versao-site]')||{}).content||'';
+async function checarVersao(){if(!VERSAO_SITE)return;try{const t=await(await fetch(location.pathname+'?nv='+Date.now(),{cache:'no-store'})).text();const m=t.match(/name="versao-site" content="([^"]+)"/);if(m&&m[1]!==VERSAO_SITE&&sess)aviso('Há uma versão nova do portal. Recarregue a página (F5) para ver as mudanças.')}catch(e){}}
+setInterval(checarVersao,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checarVersao()});
 function alinharFaixa(){const f=document.querySelector('nav .stripe');if(!f)return;let a=document.querySelector('nav a[data-ir=template]');if(!a||!a.offsetWidth)a=[...document.querySelectorAll('nav .wrap > a, nav .atabs button')].find(e=>e.offsetWidth);if(!a){f.style.gridTemplateColumns='';return}const x=Math.round(a.getBoundingClientRect().right-f.getBoundingClientRect().left);f.style.gridTemplateColumns=x>0?x+'px repeat(3,1fr)':'';if(x>0)document.documentElement.style.setProperty('--fx',x+'px')}
 {const ro=new ResizeObserver(()=>alinharFaixa());document.querySelectorAll('nav .wrap > *, nav .atabs button').forEach(e=>ro.observe(e));addEventListener('resize',alinharFaixa);document.querySelector('nav .wrap').addEventListener('scroll',alinharFaixa,{passive:true});if(document.fonts)document.fonts.ready.then(alinharFaixa);alinharFaixa()}
 $('#ent-email').addEventListener('input',()=>{fantasma();if($('#ent-email').classList.contains('erro-campo'))avisoEnt('')});
