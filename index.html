@@ -244,9 +244,10 @@ body.bloq nav,body.bloq main,body.bloq footer{display:none}
 <div id="entrada" class="entrada">
   <form id="ent-f" class="ent-card" novalidate>
     <h2>Entrar no portal</h2>
-    <p class="muted">Informe seu nome ou apelido e o e-mail institucional cadastrado no hub SEPE.</p>
+    <p class="muted">Informe seu nome ou apelido, o e-mail institucional cadastrado no hub SEPE e o seu setor.</p>
     <label>Nome ou apelido<input id="ent-nome" autocomplete="name" required maxlength="60"></label>
     <label>E-mail institucional<input id="ent-email" type="email" autocomplete="email" required maxlength="120"></label>
+    <label>Setor<select id="ent-setor" required></select></label>
     <div class="row"><button class="btn" id="ent-btn">Entrar</button><span class="note" id="ent-m" aria-live="polite"></span></div>
     <p class="note ent-ajuda">Não consegue entrar? Fale com a Célula BIM para incluir seu e-mail na lista de acesso.</p>
   </form>
@@ -345,7 +346,6 @@ body.bloq nav,body.bloq main,body.bloq footer{display:none}
   <form id="form" novalidate>
     <p class="note quem" id="f-quem"></p>
     <div class="two">
-      <label>Setor<select name="setor" id="f-setor" required></select></label>
       <label>Telefone<input name="telefone" id="f-tel" required inputmode="tel" autocomplete="tel"></label>
     </div>
     <div class="two">
@@ -551,7 +551,7 @@ const novoProt=()=>'SOL-'+ISO(new Date()).replaceAll('-','')+'-'+Math.random().t
 /* sessão: nome + e-mail institucional da lista de acesso; o servidor confere e devolve um token assinado */
 const CFG=window.PORTAL_CONFIG||{},API=String(CFG.api||'').trim();
 const guarda={get:(k,s)=>{try{return(s?sessionStorage:localStorage).getItem(k)}catch(e){return null}},set:(k,v,s)=>{try{(s?sessionStorage:localStorage).setItem(k,v)}catch(e){}},del:(k,s)=>{try{(s?sessionStorage:localStorage).removeItem(k)}catch(e){}}};
-function lerSessao(){try{const s=JSON.parse(guarda.get('pcb-sessao')||'null');if(s&&s.token&&s.x>Date.now())return s}catch(e){}return null}
+function lerSessao(){try{const s=JSON.parse(guarda.get('pcb-sessao')||'null');if(s&&s.token&&s.setor&&s.x>Date.now())return s}catch(e){}return null}
 function lerAdm(){try{const a=JSON.parse(guarda.get('pcb-adm',true)||'null');if(a&&a.token&&a.x>Date.now())return a}catch(e){}return null}
 async function api(acao,d={}){if(!API)throw{code:'sem-api',msg:'O portal ainda não foi ligado à planilha.'};const corpo={acao,...d};if(sess&&acao!=='entrar')corpo.token=sess.token;if(admTok&&(acao.startsWith('adm')||acao==='anexo'))corpo.adm=admTok;
  let r;try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(corpo),redirect:'follow'})}catch(e){throw{code:'rede'}}
@@ -559,14 +559,14 @@ async function api(acao,d={}){if(!API)throw{code:'sem-api',msg:'O portal ainda n
  if(j&&j.erro){if(j.erro==='sessao'&&acao!=='entrar')sair('Sua sessão terminou. Entre de novo.');else if(j.erro==='sessao-adm')admSair('A sessão da administração terminou. Entre de novo.');throw{code:j.erro,msg:j.msg||''}}
  return j}
 function mostrarEntrada(msg){document.body.classList.add('bloq');$('#who').hidden=true;$('#ent-m').textContent=msg||'';const n=guarda.get('pcb-ult-nome'),em=guarda.get('pcb-ult-email');if(n&&!$('#ent-nome').value)$('#ent-nome').value=n;if(em&&!$('#ent-email').value)$('#ent-email').value=em;setTimeout(()=>{try{($('#ent-nome').value?$('#ent-email'):$('#ent-nome')).focus()}catch(e){}},0)}
-function liberar(){document.body.classList.remove('bloq');$('#who').hidden=false;$('#who-n').textContent=sess.nome;$('#who-n').title=sess.email;$('#nav-admin').hidden=!adm;$('#f-quem').innerHTML=`Pedido em nome de <b>${esc(sess.nome)}</b> · ${esc(sess.email)}`}
+function liberar(){document.body.classList.remove('bloq');$('#who').hidden=false;$('#who-n').textContent=sess.nome+' · '+sess.setor;$('#who-n').title=sess.email;$('#nav-admin').hidden=!adm;$('#f-quem').innerHTML=`Pedido em nome de <b>${esc(sess.nome)}</b> · ${esc(sess.setor)} · ${esc(sess.email)}`}
 function sair(msg){sess=null;adm=false;guarda.del('pcb-sessao');admSair();meus=[];filaDocs=[];renderMeus();renderFila();mostrarEntrada(msg);if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
 $('#sair').addEventListener('click',()=>sair(''));
-$('#ent-f').addEventListener('submit',async e=>{e.preventDefault();const nome=$('#ent-nome').value.trim(),email=$('#ent-email').value.trim();
- if(!nome||!email){$('#ent-m').textContent='Informe seu nome e o e-mail institucional.';return}
+$('#ent-f').addEventListener('submit',async e=>{e.preventDefault();const nome=$('#ent-nome').value.trim(),email=$('#ent-email').value.trim(),setor=$('#ent-setor').value;
+ if(!nome||!email||!setor){$('#ent-m').textContent='Informe nome, e-mail institucional e setor.';return}
  if(!API){$('#ent-m').textContent='O portal ainda não foi ligado à planilha.';return}
  const b=$('#ent-btn');b.disabled=true;$('#ent-m').textContent='Conferindo…';
- try{const r=await api('entrar',{nome,email});sess={token:r.token,nome:r.nome,email:r.email,admin:!!r.admin,x:Date.now()+29*864e5};adm=sess.admin;guarda.set('pcb-sessao',JSON.stringify(sess));guarda.set('pcb-ult-nome',nome);guarda.set('pcb-ult-email',r.email);$('#ent-m').textContent='';liberar();ir(location.hash.slice(1));carregar()}
+ try{const r=await api('entrar',{nome,email,setor});sess={token:r.token,nome:r.nome,email:r.email,setor:r.setor,admin:!!r.admin,x:Date.now()+29*864e5};adm=sess.admin;guarda.set('pcb-sessao',JSON.stringify(sess));guarda.set('pcb-ult-nome',nome);guarda.set('pcb-ult-email',r.email);guarda.set('pcb-ult-setor',r.setor);$('#ent-m').textContent='';liberar();ir(location.hash.slice(1));carregar()}
  catch(x){$('#ent-m').textContent=x.code==='nao-cadastrado'?'Este e-mail não está na lista de acesso. Confira o endereço ou fale com a Célula BIM.':x.code==='rede'?'Sem conexão com o servidor. Tente de novo em instantes.':(x.msg||'Não foi possível entrar agora.')}
  finally{b.disabled=false}});
 
@@ -614,7 +614,7 @@ $('#busca').addEventListener('input',renderHist);renderHist();renderDiscN();
 
 /* tipos, fila e formulário */
 const DISC=DISCS;
-const SETORES=['SEPES','SEPPRI','SEPROJ','SEPE','GOP','GPQ','Outro'];
+const SETORES=['SEPES','SEPPRI','SEPROJ','SEPE','GOP','GPQ','Célula BIM','Outro'];
 const ATIVOS=['Em andamento','Informações pendentes'];
 const CONCL=['Concluída'];
 const ativo=p=>ATIVOS.includes(nst(p.status));
@@ -622,7 +622,7 @@ const norm=x=>String(x??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(
 let cfgFila={familiasDia:3,internas:0,validada:false},filaDocs=[];
 const prazoDe=id=>prazos[id]?String(prazos[id]):'a definir';
 const opts=(l,ph)=>(ph?`<option value="">${ph}</option>`:'')+l.map(s=>`<option>${esc(s)}</option>`).join('');
-$('#f-setor').innerHTML=opts(SETORES,'Escolha');$('#f-disc').innerHTML=opts(DISC,'Escolha');
+$('#f-disc').innerHTML=opts(DISC,'Escolha');
 $('#fila-disc').innerHTML=opts(DISC,'Todas as disciplinas');$('#adm-disc').innerHTML=opts(DISC,'Todas as disciplinas');
 function renderTipos(){$('#tipos').innerHTML=TIPOS.map(t=>`<button type="button" class="tipo" data-t="${t.id}" aria-pressed="${t.id===tipoSel}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${t.ic}</svg><b>${t.n}</b><span>${t.ex}</span></button>`).join('');}
 function setTipo(id){tipoSel=id;renderTipos();const sup=id==='suporte';$('#base-l').hidden=sup;$('#f-proj').required=sup;$('#proj-hint').textContent=sup?'(obrigatório no suporte técnico)':'(opcional)';$('#proj-l').hidden=id==='alteracao-template';const tpl=id==='alteracao-template';$('#base-t').textContent=tpl?'Base existente':'Família base';$('#base-hint').textContent=tpl?'(opcional) uma tabela, vista ou configuração existente que possa servir de ponto de partida':'(opcional) uma família existente que possa servir de ponto de partida';['#arq-l','#link-l'].forEach(s=>$(s).hidden=sup);$('#titulo-l').textContent=sup?'Assunto do suporte':'Assunto da solicitação';$('#qtd-l').hidden=sup||tpl;$('#f-qtd').required=!(sup||tpl);$('#urg-f').hidden=sup;$('#atd-f').hidden=!sup}
@@ -644,7 +644,7 @@ $$('input[name=atendimento]').forEach(r=>r.addEventListener('change',renderEst))
 $('#f-disc').addEventListener('change',renderEst);
 const emAtend=()=>tipoSel==='suporte'&&($('input[name=atendimento]:checked')||{}).value==='Em atendimento';
 setTipo(tipoSel);
-const LEMB=['f-setor','f-tel','f-disc'];
+const LEMB=['f-tel','f-disc'];
 function lembrar(){try{LEMB.forEach(i=>localStorage.setItem('pcb-'+i,$('#'+i).value))}catch(e){}}
 function restaurar(){try{LEMB.forEach(i=>{const v=localStorage.getItem('pcb-'+i);if(v)$('#'+i).value=v})}catch(e){}}
 restaurar();
@@ -687,7 +687,7 @@ form.addEventListener('submit',async e=>{e.preventDefault();
  if(!form.checkValidity()){form.reportValidity();$('#f-msg').textContent='Preencha os campos obrigatórios.';return}
  if(urgente()&&!limite){$('#f-msg').textContent='Escolha a data limite desejada no calendário.';$('#cal').scrollIntoView({block:'center'});return}
  const f=Object.fromEntries(new FormData(form));const link=(f.link||'').trim();const q=qtdForm();
- const p={protocolo:novoProt(),criadoEm:new Date().toISOString(),nome:sess?sess.nome:'',email:sess?sess.email:'',setor:f.setor,telefone:f.telefone.trim(),tipo:tipoSel,disciplina:f.disciplina,projeto:tipoSel==='alteracao-template'?'':(f.projeto||'').trim(),titulo:f.titulo.trim(),descricao:f.descricao.trim(),qtd:q,urgencia:f.urgencia,justificativa:f.urgencia==='Urgente'?(f.justificativa||'').trim():'',familiaBase:tipoSel==='suporte'?'':(f.familiaBase||'').trim(),link:link.startsWith('https://')?link:'',info:'',anexos:[],status:'Em andamento',prazo:'',dataLimite:urgente()?limite:'',previsao:previsao(q,nivelForm(),limite,f.disciplina).data,prioridade:nivelForm()};
+ const p={protocolo:novoProt(),criadoEm:new Date().toISOString(),nome:sess?sess.nome:'',email:sess?sess.email:'',setor:sess?sess.setor:'',telefone:f.telefone.trim(),tipo:tipoSel,disciplina:f.disciplina,projeto:tipoSel==='alteracao-template'?'':(f.projeto||'').trim(),titulo:f.titulo.trim(),descricao:f.descricao.trim(),qtd:q,urgencia:f.urgencia,justificativa:f.urgencia==='Urgente'?(f.justificativa||'').trim():'',familiaBase:tipoSel==='suporte'?'':(f.familiaBase||'').trim(),link:link.startsWith('https://')?link:'',info:'',anexos:[],status:'Em andamento',prazo:'',dataLimite:urgente()?limite:'',previsao:previsao(q,nivelForm(),limite,f.disciplina).data,prioridade:nivelForm()};
  if(tipoSel==='suporte'){const s=atendSuporte(),ja=emAtend();Object.assign(p,{qtd:1,urgencia:'',justificativa:'',dataLimite:'',link:'',info:'',prioridade:'Alta',emAtendimento:ja,previsao:ja?ISO(new Date()):s.data,previsaoHora:ja?'':s.hora})}
  lembrar();
  if(!sess){mostrarCopia(p);return}
@@ -739,7 +739,7 @@ const edt=$('#edt');
 $('#e-setor').innerHTML=opts(SETORES,'Escolha');
 function abrirEdicao(prot){const p=filaItens().find(x=>x.protocolo===prot)||meus.find(x=>x.protocolo===prot);if(!p)return;edtP=p;
  $('#edt-f').reset();$('#edt-t').textContent='Editar pedido';$('#edt-sub').textContent=p.protocolo+' · '+p.titulo;
- $('#e-nome').value=sess?sess.nome:'';try{const s=localStorage.getItem('pcb-f-setor');if(s)$('#e-setor').value=s}catch(e){}
+ $('#e-nome').value=sess?sess.nome:'';$('#e-setor').value=sess&&SETORES.includes(sess.setor)?sess.setor:'';
  $('#e-titulo').value=p.titulo||'';$('#e-qtd').value=Number(p.qtd)||1;$('#e-qtd-l').hidden=p.tipo==='suporte'||p.tipo==='alteracao-template';
  $('#edt-pend').hidden=p.status!=='Informações pendentes';
  $('#edt-1').hidden=false;$('#edt-2').hidden=true;$('#edt-3').hidden=true;$('#edt-m1').textContent='';$('#edt-m2').textContent='';
@@ -1022,6 +1022,7 @@ setInterval(()=>{if(!sess||document.visibilityState!=='visible')return;carregar(
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&sess&&Date.now()-ultCarga>60000){carregar();if(admTok&&document.body.classList.contains('modo-adm'))carregarAdm()}});
 
 /* início */
+$('#ent-setor').innerHTML=opts(SETORES,'Escolha');{const st=guarda.get('pcb-ult-setor');if(st&&SETORES.includes(st))$('#ent-setor').value=st}
 sess=lerSessao();adm=!!(sess&&sess.admin);
 {const a=lerAdm();if(a&&sess){admSess=a;admTok=a.token;admLiberado=true}}
 if(!API)mostrarEntrada('O portal ainda não foi ligado à planilha. Configure o endereço do servidor em config.js.');
