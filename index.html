@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="20261204093129">
+<meta name="versao-site" content="20261204093458">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Portal da Célula BIM</title>
@@ -314,6 +314,7 @@ dialog#aju::backdrop{background:rgba(15,39,88,.45)}
 .co-acc dd{margin:0;color:var(--ink)}
 @media(max-width:600px){.co-acc dl{grid-template-columns:1fr}.co-acc dd{margin-bottom:6px}}
 .co-setor{white-space:nowrap}
+.cal-hoje{margin:10px 0 0;font-size:14px}
 #ent-m.erro{color:#9b1c24;font-weight:600}
 .ent-card .erro-campo{border-color:#9b1c24!important;box-shadow:0 0 0 1px #9b1c24}
 .co-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin:8px 0 6px}@media(max-width:880px){.co-grid{grid-template-columns:1fr}}
@@ -473,7 +474,7 @@ dialog#aju::backdrop{background:rgba(15,39,88,.45)}
       <label><input type="radio" name="urgencia" value="Alta"> Alta</label>
       <label><input type="radio" name="urgencia" value="Urgente"> Urgente</label>
     </div></fieldset>
-    <div id="cal-box" hidden><p class="cal-t">Data limite desejada <small>dias úteis a partir de amanhã</small></p><button type="button" class="cal-campo" id="cal-campo" hidden aria-expanded="false" aria-controls="cal"></button><div class="cal" id="cal"></div><input type="hidden" name="dataLimite" id="f-limite"></div>
+    <div id="cal-box" hidden><p class="cal-t">Data limite desejada <small>dias úteis · para o mesmo dia, só até as 14:00</small></p><button type="button" class="cal-campo" id="cal-campo" hidden aria-expanded="false" aria-controls="cal"></button><div class="cal" id="cal"></div><p class="warn cal-hoje" id="cal-hoje" hidden>Pedido para hoje: só é permitido solicitar para o mesmo dia até as 14:00.</p><input type="hidden" name="dataLimite" id="f-limite"></div>
     <label id="just-l" hidden>Explique brevemente o motivo da prioridade urgente para validação do prazo<input name="justificativa" id="f-just"></label>
     <label id="base-l"><span id="base-t">Família base</span> <small id="base-hint">(opcional) uma família existente que possa servir de ponto de partida</small><input name="familiaBase" id="f-base"></label>
     <label id="arq-l">Imagens ou PDF <small>(opcional)</small><input type="file" id="f-arq" multiple accept="image/*,.pdf"></label>
@@ -798,7 +799,9 @@ function setTipo(id){tipoSel=id;renderTipos();const sup=id==='suporte';$('#base-
 $('#tipos').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){setTipo(b.dataset.t);syncUrg()}});
 let calMes=null,limite='',calAberto=true;
 const amanha=()=>{const t=new Date();t.setHours(0,0,0,0);t.setDate(t.getDate()+1);return t};
-function renderCal(){const min=amanha();if(!calMes)calMes=new Date(min.getFullYear(),min.getMonth(),1);const y=calMes.getFullYear(),m=calMes.getMonth();
+const HORA_LIM=14;const hojeAberto=()=>{const t=new Date();return t.getHours()<HORA_LIM&&t.getDay()!==0&&t.getDay()!==6};
+const minCal=()=>{const t=new Date();t.setHours(0,0,0,0);if(!hojeAberto())t.setDate(t.getDate()+1);return t};
+function renderCal(){const min=minCal();if(limite&&limite===hojeISO()&&!hojeAberto()){limite='';$('#f-limite').value=''}$('#cal-hoje').hidden=!(limite&&limite===hojeISO());if(!calMes)calMes=new Date(min.getFullYear(),min.getMonth(),1);const y=calMes.getFullYear(),m=calMes.getMonth();
  const ini=new Date(y,m,1).getDay(),nd=new Date(y,m+1,0).getDate();let cel='';for(let i=0;i<ini;i++)cel+='<i></i>';
  for(let d=1;d<=nd;d++){const dt=new Date(y,m,d),iso=ISO(dt),w=dt.getDay(),off=dt<min||w===0||w===6;cel+=`<button type="button" data-d="${iso}"${off?' disabled':''} aria-pressed="${iso===limite}" aria-label="${F(iso)}">${d}</button>`}
  const volta=new Date(y,m,1)>new Date(min.getFullYear(),min.getMonth(),1);
@@ -856,6 +859,7 @@ function mostrarOk(p){$('#retorno').innerHTML=`<div class="ok"><p>Pedido enviado
 const form=$('#form');
 form.addEventListener('submit',async e=>{e.preventDefault();
  if(!form.checkValidity()){form.reportValidity();$('#f-msg').textContent='Preencha os campos obrigatórios.';return}
+ if(urgente()&&limite&&limite===hojeISO()&&!hojeAberto()){limite='';$('#f-limite').value='';calAberto=true;renderCal();renderEst();$('#f-msg').textContent='Depois das 14:00 não é possível pedir para o mesmo dia. Escolha outra data.';$('#cal').scrollIntoView({block:'center'});return}
  if(urgente()&&!limite){$('#f-msg').textContent='Escolha a data limite desejada no calendário.';$('#cal').scrollIntoView({block:'center'});return}
  const f=Object.fromEntries(new FormData(form));const link=(f.link||'').trim();const q=qtdForm();
  const p={protocolo:novoProt(),criadoEm:new Date().toISOString(),nome:(f.nome||'').trim()||(sess?sess.nome:''),email:sess?sess.email:'',setor:sess?sess.setor:'',telefone:f.telefone.trim(),tipo:tipoSel,disciplina:f.disciplina,projeto:tipoSel==='alteracao-template'?'':(f.projeto||'').trim(),titulo:f.titulo.trim(),descricao:f.descricao.trim(),qtd:q,urgencia:f.urgencia,justificativa:f.urgencia==='Urgente'?(f.justificativa||'').trim():'',familiaBase:tipoSel==='suporte'?'':(f.familiaBase||'').trim(),link:link.startsWith('https://')?link:'',info:'',anexos:[],status:'Em andamento',prazo:'',dataLimite:urgente()?limite:'',previsao:previsao(q,nivelForm(),limite,f.disciplina).data,prioridade:nivelForm()};
