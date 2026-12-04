@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="20261203165606">
+<meta name="versao-site" content="20261204084114">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Portal da Célula BIM</title>
@@ -659,7 +659,8 @@ const ISO=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+Stri
 const DSEM=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
 const F=s=>{if(!s)return'';const t=P(s);return t.getDate()+' '+MES[t.getMonth()]+' '+t.getFullYear()};
 let D={},UPS=[],tplUps=[],tplOk=false;
-const DISCS=['Arquitetura','Elétrica','Hidrossanitário','Climatização','Mecânica'];
+const DISCS=['Arquitetura','Estrutura','Climatização','Terraplanagem','Drenagem','Pavimentação','Contenção','Elétrico','Cabeamento e CFTV','SPDA','Sonorização','Hidrossanitário','Emissário de Esgoto','Extensão de Água','PCI','Gás','Gases Medicinais','IT Médico','Chamada de Emergência','Fotovoltaico','Linha de Vida','Canteiro de Obras'];
+const DALIAS={'Elétrica':'Elétrico'};
 const PARTE={template:'Template','familia-template':'Família do template',desassociada:'Família desassociada'};
 const TIPOS=[
  {id:'nova-familia',n:'Nova família',ex:'Um elemento que ainda não existe no template nem na biblioteca.',ic:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>'},
@@ -669,7 +670,7 @@ const TIPOS=[
 const TN={...Object.fromEntries(TIPOS.map(t=>[t.id,t.n])),'nao-classificado':'Não classificado'};
 const ST=['Em andamento','Informações pendentes','Concluída','Cancelada'];
 const LEGADO={'Recebida':'Em andamento','Recebido':'Em andamento','Em análise':'Em andamento','Em modelagem':'Em andamento','Em validação':'Em andamento','Aguardando informações':'Informações pendentes','A confirmar':'Informações pendentes','Concluído – publicação não confirmada':'Concluída','Publicado':'Concluída','Já existe no template':'Concluída','Entregue':'Concluída','Não atendido':'Cancelada','Cancelado':'Cancelada'};
-const nst=s=>LEGADO[s]||s;const N=p=>({...p,status:nst(p.status)});
+const nst=s=>LEGADO[s]||s;const N=p=>({...p,status:nst(p.status),disciplina:DALIAS[p.disciplina]||p.disciplina});
 const STC={'Em andamento':'s3','Informações pendentes':'s2','Concluída':'s4','Cancelada':'s5'};
 const stc=s=>'st '+(STC[nst(s)]||'s1');
 let downloads=true,prazos={},meus=[],fila=[],todos=[],adm=false,tipoSel='nova-familia',sess=null,admTok=null,admSess=null;
@@ -807,8 +808,9 @@ function filaItens(){const m=new Map();for(const d of filaDocs)if(Array.isArray(
 function cargaFila(){const ci=Number(cfgFila.internas)||0;if(filaDocs.length){const a=filaItens().filter(p=>ativo(p)&&p.tipo!=='suporte');const it=a.reduce((s,p)=>s+1,0);return{n:a.length,itens:it,ci,tot:it+ci,ref:false}}const r=D.filaRef||{};const it=r.pedidos||0;return{n:it,itens:it,ci,tot:it+ci,ref:true,refData:r.data}}
 /* capacidade por disciplina: Arquitetura 3 e demais 2 famílias por dia útil, editável em Configurações */
 const CAP0={Arquitetura:3},CAPPAD=2;
-const capDisc=d=>{const x=(cfgFila.porDisciplina||{})[d];const v=Number(x&&x.dia);return v>=1?v:(CAP0[d]||CAPPAD)};
-const ciDisc=d=>{const x=(cfgFila.porDisciplina||{})[d];const v=Number(x&&x.internas);return v>=0&&x&&x.internas!=null?v:0};
+const pdDe=d=>{const pd=cfgFila.porDisciplina||{};return pd[d]||(d==='Elétrico'?pd['Elétrica']:undefined)};
+const capDisc=d=>{const x=pdDe(d);const v=Number(x&&x.dia);return v>=1?v:(CAP0[d]||CAPPAD)};
+const ciDisc=d=>{const x=pdDe(d);const v=Number(x&&x.internas);return v>=0&&x&&x.internas!=null?v:0};
 const capTotal=()=>DISC.reduce((s,d)=>s+capDisc(d),0);
 const diasDisc=(itens,d)=>Math.max(1,Math.ceil(itens/capDisc(d)));
 const diasFila=itens=>Math.max(1,Math.ceil(itens/capTotal()));
@@ -1184,7 +1186,7 @@ const coPar=(r,v)=>`<div class="co-par"><small>${r}</small> ${v}</div>`;
 const prazoCel=p=>p.prazo?F(p.prazo):p.emAtendimento&&ativo(p)?'Em atendimento':p.concluidoEm?'Concluído em '+F(p.concluidoEm):ativo(p)?'Previsão a definir':'—';
 function abrirAjuste(prot){const p=coordPed.find(x=>x.protocolo===prot);if(!p)return;ajuP=p;$('#aju-sub').textContent=p.protocolo+' · '+p.titulo;$('#aju-atual').innerHTML=`Hoje: prioridade desejada <b>${esc(p.urgencia||'—')}</b> e definida pela Célula BIM <b>${esc(p.prioridade||'a definir')}</b> · prazo desejado <b>${p.dataLimite?F(p.dataLimite):'—'}</b> e definido pela Célula BIM <b>${esc(prazoCel(p))}</b>.`;$('#aju-p').value=NIV.hasOwnProperty(p.urgencia)?p.urgencia:'';$('#aju-d').value=p.dataLimite||'';$('#aju-m').value='';const m=$('#aju-msg');m.textContent='';m.classList.remove('erro');const d=$('#aju');if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','')}
 const CO_NIV=['Urgente','Alta','Média','Baixa'];
-function posFila(){const m={};const f=filaItens().filter(p=>p.status==='Em andamento'&&p.tipo!=='suporte').sort(ordProx);f.forEach((p,i)=>{m[p.protocolo]={g:i+1}});DISC.forEach(d=>{f.filter(p=>p.disciplina===d).forEach((p,i)=>{m[p.protocolo].d=i+1})});return m}
+function posFila(){const m={};const f=filaItens().filter(p=>p.status==='Em andamento'&&p.tipo!=='suporte').sort(ordProx);f.forEach((p,i)=>{m[p.protocolo]={g:i+1}});[...new Set(f.map(p=>p.disciplina).filter(Boolean))].forEach(d=>{f.filter(p=>p.disciplina===d).forEach((p,i)=>{m[p.protocolo].d=i+1})});return m}
 async function carregarCoord(){if(!ehCoord())return;const nt=$('#co-nota');try{const r=await api('coordDados');coordPed=(r.pedidos||[]).map(N);coordPed.forEach(normU);coordSetor=r.setor||sess.setor;coordTodos=!!r.todos;coordCarregado=true;nt.textContent='';nt.classList.remove('co-pend');$('#co-corpo').hidden=false;renderCoord()}catch(x){if(x.code==='coord-pendente'){coordCarregado=false;$('#co-corpo').hidden=true;nt.classList.add('co-pend');nt.textContent=x.msg;$('#co-setor').textContent='· '+(sess.setor==='Célula BIM'?'todos os setores':sess.setor);$$('.co-ds').forEach(e=>{if(e.dataset.o===undefined)e.dataset.o=e.textContent;e.textContent=sess.setor==='Célula BIM'?'de todos os setores':e.dataset.o})}else if(x.code!=='sessao')nt.textContent='Não foi possível carregar as solicitações agora.'}}
 function coBarras(l,ch){const c=CO_NIV.map(n=>[n,l.filter(p=>p[ch]===n).length]);const sem=l.filter(p=>!CO_NIV.includes(p[ch])).length;if(sem)c.push(['Sem definição',sem]);const mx=Math.max(1,...c.map(x=>x[1]));
  return l.length?`<div class="bars">${c.map(([n,k])=>`<div class="bar"><span>${esc(n)}</span><i style="width:${(k/mx*100).toFixed(1)}%"></i><b>${k}</b></div>`).join('')}</div>`:'<p class="empty">Nada em aberto.</p>'}
