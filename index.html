@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="20261204092220">
+<meta name="versao-site" content="20261204093129">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Portal da Célula BIM</title>
@@ -1219,7 +1219,7 @@ function renderCoord(){if(!ehCoord()||!coordCarregado)return;$('#co-setor').text
  $('#co-n').textContent=l.length?f.length+' de '+l.length+' solicitações':'';
  $('#co-lista').innerHTML=f.length?tbl(['Solicitação',...(coordTodos?['Setor']:[]),'Disciplina','Prioridade','Prazo','Status'],f.map(p=>`<tr><td><b>${esc(p.titulo)}</b>${travaP(p)&&ativo(p)?' <span class="tag trava">Trava o projeto</span>':''}<br><span class="muted">${esc(p.protocolo)}${p.nome&&p.nome!=='Não informado'?' · '+esc(p.nome):''}${p.criadoEm?' · '+F(String(p.criadoEm).slice(0,10)):''}</span>${p.nomeFamilia?`<br>Família: ${esc(p.nomeFamilia)}`:''}${p.onde?`<br>Onde: ${esc(p.onde)}`:''}</td>${coordTodos?`<td class="co-setor">${esc(p.setor||'—')}</td>`:''}<td>${esc(p.disciplina||TN[p.tipo]||'—')}</td><td>${coPar('Desejada',NIV.hasOwnProperty(p.urgencia)?`<span class="${prc(p.urgencia)}">${esc(p.urgencia)}</span>`:'—')}${coPar('Concedida',p.prioridade?`<span class="${prc(p.prioridade)}">${esc(p.prioridade)}</span>`:'A definir')}</td><td class="n${vencido(p)?' venc':''}">${coPar('Desejado',p.dataLimite?F(p.dataLimite):'—')}${coPar('Concedido',esc(prazoCel(p)))}${ativo(p)?`<button type="button" class="btn sec co-btn" data-ajuste="${esc(p.protocolo)}">Solicitar ajuste</button>`:''}</td><td><span class="${stc(p.status)}">${esc(p.status)}</span>${p.ajustePendente?`<br><small class="co-aj">Ajuste enviado em ${F(String(p.ajustePendente).slice(0,10))}, aguardando a Célula BIM</small>`:''}</td></tr>`).join('')):`<p class="empty">${l.length?'Nenhuma solicitação com esses filtros.':'Nenhuma solicitação do setor registrada ainda.'}</p>`;
  const grp={};coordAcesso.forEach(a=>{(grp[a.setor]=grp[a.setor]||[]).push(a.nome)});const ordS=Object.keys(grp).sort((a,b)=>(a==='Célula BIM')-(b==='Célula BIM')||a.localeCompare(b));
- $('#co-acesso').innerHTML=ordS.length?`<div class="co-acc-t">Lista de acesso</div><dl>${ordS.map(st=>`<dt>${esc(st)}${st==='Célula BIM'?' <small>todos os setores</small>':''}</dt><dd>${grp[st].map(esc).join(' · ')}</dd>`).join('')}</dl>`:'';
+ $('#co-acesso').innerHTML=ordS.length?`<div class="co-acc-t">Lista de acesso à aba de Coordenação</div><dl>${ordS.map(st=>`<dt>${esc(st)}${st==='Célula BIM'?' <small>todos os setores</small>':''}</dt><dd>${grp[st].map(esc).join(' · ')}</dd>`).join('')}</dl>`:'';
  const fam=l.filter(p=>CONCL.includes(p.status)&&(p.nomeFamilia||p.onde)).sort(ORD.concl);
  $('#co-fam').innerHTML=fam.length?tbl(['Família','Onde encontrar','Solicitação','Concluída em'],fam.map(p=>`<tr><td><b>${esc(p.nomeFamilia||'—')}</b></td><td>${esc(p.onde||'—')}</td><td>${esc(p.titulo)}<br><span class="muted">${esc(p.protocolo)}</span></td><td class="n">${p.concluidoEm?F(p.concluidoEm):'—'}</td></tr>`).join('')):'<p class="empty">Nenhuma família entregue com nome registrado ainda.</p>'}
 $('#co-disc').innerHTML=opts(DISC,'Todas as disciplinas');
