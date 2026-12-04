@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="20261204090908">
+<meta name="versao-site" content="20261204091145">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Portal da Célula BIM</title>
@@ -484,10 +484,6 @@ dialog#aju::backdrop{background:rgba(15,39,88,.45)}
   <p class="note" id="co-nota"></p>
   <div id="co-corpo">
   <div class="kpis" id="co-kpis"></div>
-  <div class="co-grid">
-    <div class="box"><div class="pill">Prioridade definida pela Célula</div><p class="muted" style="margin:0 0 10px">Solicitações em aberto <span class="co-ds">do setor</span></p><div id="co-prio"></div></div>
-    <div class="box"><div class="pill">Prioridade desejada pelo setor</div><p class="muted" style="margin:0 0 10px">Solicitações em aberto <span class="co-ds">do setor</span></p><div id="co-urg"></div></div>
-  </div>
   <h3 class="sec-t" id="co-lista-t">Solicitações <span class="co-ds">do setor</span></h3>
   <div class="filt">
     <input type="search" id="co-busca" placeholder="Buscar por protocolo, pedido ou solicitante" aria-label="Buscar nas solicitações do setor">
@@ -1208,7 +1204,7 @@ function renderCoord(){if(!ehCoord()||!coordCarregado)return;$('#co-setor').text
  const pos=posFila(),mes=hojeISO().slice(0,7),l=coordPed,ab=l.filter(ativo),and=ab.filter(p=>p.status==='Em andamento'),pend=ab.filter(p=>p.status==='Informações pendentes'),ven=ab.filter(p=>p.prioridade==='Urgente'||p.urgencia==='Urgente'),cm=l.filter(p=>CONCL.includes(p.status)&&String(p.concluidoEm||'').startsWith(mes));
  const K=[['Em aberto',ab.length,coordTodos?'de todos os setores':'solicitações do setor'],['Em andamento',and.length,'na fila de atendimento'],['Informações pendentes',pend.length,'aguardando o setor'],['Urgentes',ven.length,'em aberto',ven.length>0],['Concluídas',cm.length,'em '+MESX[new Date().getMonth()]],['Total',l.length,'desde o início do registro']];
  const KF=['ativos','Em andamento','Informações pendentes','urgentes','mes',''],stAt=$('#co-st').value;$('#co-kpis').innerHTML=K.map(([t,n,s,al],i)=>`<button type="button" class="kpi${al?' alerta':''}" data-cof="${KF[i]}" aria-pressed="${stAt===KF[i]}" title="Ver na lista"><strong>${n}</strong><span>${t}</span><small>${esc(s)}</small></button>`).join('');
- $('#co-prio').innerHTML=coBarras(ab,'prioridade');$('#co-urg').innerHTML=coBarras(ab,'urgencia');
+ 
  const q=norm($('#co-busca').value),st=$('#co-st').value,ds=$('#co-disc').value;
  const f=l.filter(p=>(!ds||p.disciplina===ds)&&(st===''||(st==='ativos'?ativo(p):st==='urgentes'?(ativo(p)&&(p.prioridade==='Urgente'||p.urgencia==='Urgente')):st==='mes'?(CONCL.includes(p.status)&&String(p.concluidoEm||'').startsWith(mes)):p.status===st))&&(!q||norm(p.protocolo+' '+p.titulo+' '+(p.nome||'')+' '+(p.setor||'')+' '+(p.nomeFamilia||'')).includes(q))).sort((a,b)=>(ativo(b)-ativo(a))||ordProx(a,b));
  $('#co-n').textContent=l.length?f.length+' de '+l.length+' solicitações':'';
