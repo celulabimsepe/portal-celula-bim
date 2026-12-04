@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="20261204091145">
+<meta name="versao-site" content="20261204091904">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Portal da Célula BIM</title>
@@ -306,6 +306,13 @@ dialog#aju::backdrop{background:rgba(15,39,88,.45)}
 .cf-prio label{font-size:14px}
 #e-nome[readonly]{background:#eef0f4;color:var(--mut);border-color:var(--line);cursor:not-allowed}
 #e-nome[readonly]:focus{outline:none;box-shadow:none}
+.co-acc{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:0 0 22px;background:var(--card);font-size:14px}
+.co-acc-t{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--navy);margin-bottom:6px}
+.co-acc dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0}
+.co-acc dt{font-weight:700;color:var(--navy)}
+.co-acc dt small{font-weight:450;color:var(--mut)}
+.co-acc dd{margin:0;color:var(--ink)}
+@media(max-width:600px){.co-acc dl{grid-template-columns:1fr}.co-acc dd{margin-bottom:6px}}
 #ent-m.erro{color:#9b1c24;font-weight:600}
 .ent-card .erro-campo{border-color:#9b1c24!important;box-shadow:0 0 0 1px #9b1c24}
 .co-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin:8px 0 6px}@media(max-width:880px){.co-grid{grid-template-columns:1fr}}
@@ -480,14 +487,16 @@ dialog#aju::backdrop{background:rgba(15,39,88,.45)}
 
 <section data-view="coord" hidden>
   <h2 class="sec-t" style="margin-top:8px">Coordenação <span id="co-setor"></span></h2>
-  <p class="muted">Solicitações <span class="co-ds">do seu setor</span>: prioridade e prazo desejados, prioridade e prazo definidos pela Célula BIM, posição na fila de atendimento e famílias entregues. Em “Solicitar ajuste”, você muda a prioridade ou o prazo desejado e marca se a família trava o andamento do projeto; a Célula BIM recebe o aviso. Atualiza sozinho a cada poucos minutos.</p>
+  <p class="muted">Solicitações <span class="co-ds">do seu setor</span>: prioridade e prazo desejados e concedidos, na ordem de atendimento, e famílias entregues. Em “Solicitar ajuste”, você muda a prioridade ou o prazo desejado e marca se a família trava o andamento do projeto; a Célula BIM recebe o aviso. Atualiza sozinho a cada poucos minutos.</p>
   <p class="note" id="co-nota"></p>
   <div id="co-corpo">
   <div class="kpis" id="co-kpis"></div>
+  <div class="co-acc" id="co-acesso"></div>
   <h3 class="sec-t" id="co-lista-t">Solicitações <span class="co-ds">do setor</span></h3>
   <div class="filt">
     <input type="search" id="co-busca" placeholder="Buscar por protocolo, pedido ou solicitante" aria-label="Buscar nas solicitações do setor">
     <select id="co-disc" aria-label="Disciplina"></select>
+    <select id="co-setorf" aria-label="Setor" hidden></select>
     <select id="co-st" aria-label="Situação"><option value="ativos" selected>Em aberto</option><option value="Em andamento">Em andamento</option><option value="Informações pendentes">Informações pendentes</option><option value="urgentes">Urgentes</option><option value="mes">Concluídas no mês</option><option value="Concluída">Concluídas</option><option value="">Todas</option></select>
     <span class="muted" id="co-n"></span>
   </div>
@@ -495,8 +504,6 @@ dialog#aju::backdrop{background:rgba(15,39,88,.45)}
   <p class="note">A lista segue a ordem de atendimento da Célula BIM: prioridade, pedidos que travam o projeto e prazo.</p>
   <h3 class="sec-t">Famílias entregues <span id="co-fam-t">ao setor</span></h3>
   <div id="co-fam"></div>
-  <h3 class="sec-t">Quem tem acesso à Coordenação</h3>
-  <div id="co-acesso"></div>
   </div>
 </section>
 
@@ -1191,7 +1198,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const COORD_SET=SETORES.filter(s=>s!=='Célula BIM'&&s!=='Outro');
 const FUNCOES=['Coordenador(a)','Arquiteto(a)','Engenheiro(a)','Orçamentista','Analista','Técnico(a) em edificações','Validador(a)','Estagiário(a)','Outra'];
 let coordAcesso=[],coordPed=[],coordCarregado=false,coordSetor='',coordTodos=false,ajuP=null;
-const normU=p=>{if(p&&p.urgencia==='Normal')p.urgencia='Média';return p};
+const normU=p=>{if(p&&p.urgencia==='Normal')p.urgencia='Média';if(p&&p.setor==='SEPRI')p.setor='SEPPRI';return p};
 const coPar=(r,v)=>`<div class="co-par"><small>${r}</small> ${v}</div>`;
 const prazoCel=p=>p.prazo?F(p.prazo):p.emAtendimento&&ativo(p)?'Em atendimento':p.concluidoEm?'Concluído em '+F(p.concluidoEm):ativo(p)?'Previsão a definir':'—';
 function abrirAjuste(prot){const p=coordPed.find(x=>x.protocolo===prot);if(!p)return;ajuP=p;$('#aju-sub').textContent=p.protocolo+' · '+p.titulo;$('#aju-atual').innerHTML=`Hoje: prioridade desejada <b>${esc(p.urgencia||'—')}</b> e concedida <b>${esc(p.prioridade||'a definir')}</b> · prazo desejado <b>${p.dataLimite?F(p.dataLimite):'—'}</b> e concedido <b>${esc(prazoCel(p))}</b>.`;$('#aju-p').value=NIV.hasOwnProperty(p.urgencia)?p.urgencia:'';$('#aju-d').value=p.dataLimite||'';$('#aju-tr').checked=travaP(p);$('#aju-m').value='';const m=$('#aju-msg');m.textContent='';m.classList.remove('erro');const d=$('#aju');if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','')}
@@ -1205,17 +1212,18 @@ function renderCoord(){if(!ehCoord()||!coordCarregado)return;$('#co-setor').text
  const K=[['Em aberto',ab.length,coordTodos?'de todos os setores':'solicitações do setor'],['Em andamento',and.length,'na fila de atendimento'],['Informações pendentes',pend.length,'aguardando o setor'],['Urgentes',ven.length,'em aberto',ven.length>0],['Concluídas',cm.length,'em '+MESX[new Date().getMonth()]],['Total',l.length,'desde o início do registro']];
  const KF=['ativos','Em andamento','Informações pendentes','urgentes','mes',''],stAt=$('#co-st').value;$('#co-kpis').innerHTML=K.map(([t,n,s,al],i)=>`<button type="button" class="kpi${al?' alerta':''}" data-cof="${KF[i]}" aria-pressed="${stAt===KF[i]}" title="Ver na lista"><strong>${n}</strong><span>${t}</span><small>${esc(s)}</small></button>`).join('');
  
- const q=norm($('#co-busca').value),st=$('#co-st').value,ds=$('#co-disc').value;
- const f=l.filter(p=>(!ds||p.disciplina===ds)&&(st===''||(st==='ativos'?ativo(p):st==='urgentes'?(ativo(p)&&(p.prioridade==='Urgente'||p.urgencia==='Urgente')):st==='mes'?(CONCL.includes(p.status)&&String(p.concluidoEm||'').startsWith(mes)):p.status===st))&&(!q||norm(p.protocolo+' '+p.titulo+' '+(p.nome||'')+' '+(p.setor||'')+' '+(p.nomeFamilia||'')).includes(q))).sort((a,b)=>(ativo(b)-ativo(a))||ordProx(a,b));
+ const sfE=$('#co-setorf'),sfV=sfE.value;sfE.hidden=!coordTodos;if(coordTodos){const ss=[...new Set(l.map(p=>p.setor||'A confirmar'))].sort((a,b)=>a.localeCompare(b));sfE.innerHTML='<option value="">Todos os setores</option>'+ss.map(x=>`<option${x===sfV?' selected':''}>${esc(x)}</option>`).join('')}
+ const q=norm($('#co-busca').value),st=$('#co-st').value,ds=$('#co-disc').value,sf=coordTodos?sfE.value:'';
+ const f=l.filter(p=>(!ds||p.disciplina===ds)&&(!sf||(p.setor||'A confirmar')===sf)&&(st===''||(st==='ativos'?ativo(p):st==='urgentes'?(ativo(p)&&(p.prioridade==='Urgente'||p.urgencia==='Urgente')):st==='mes'?(CONCL.includes(p.status)&&String(p.concluidoEm||'').startsWith(mes)):p.status===st))&&(!q||norm(p.protocolo+' '+p.titulo+' '+(p.nome||'')+' '+(p.setor||'')+' '+(p.nomeFamilia||'')).includes(q))).sort((a,b)=>(ativo(b)-ativo(a))||ordProx(a,b));
  $('#co-n').textContent=l.length?f.length+' de '+l.length+' solicitações':'';
  $('#co-lista').innerHTML=f.length?tbl(['Solicitação',...(coordTodos?['Setor']:[]),'Disciplina','Prioridade','Prazo','Status'],f.map(p=>`<tr><td><b>${esc(p.titulo)}</b>${travaP(p)&&ativo(p)?' <span class="tag trava">Trava o projeto</span>':''}<br><span class="muted">${esc(p.protocolo)}${p.nome&&p.nome!=='Não informado'?' · '+esc(p.nome):''}${p.criadoEm?' · '+F(String(p.criadoEm).slice(0,10)):''}</span>${p.nomeFamilia?`<br>Família: ${esc(p.nomeFamilia)}`:''}${p.onde?`<br>Onde: ${esc(p.onde)}`:''}</td>${coordTodos?`<td>${esc(p.setor||'—')}</td>`:''}<td>${esc(p.disciplina||TN[p.tipo]||'—')}</td><td>${coPar('Desejada',NIV.hasOwnProperty(p.urgencia)?`<span class="${prc(p.urgencia)}">${esc(p.urgencia)}</span>`:'—')}${coPar('Concedida',p.prioridade?`<span class="${prc(p.prioridade)}">${esc(p.prioridade)}</span>`:'A definir')}</td><td class="n${vencido(p)?' venc':''}">${coPar('Desejado',p.dataLimite?F(p.dataLimite):'—')}${coPar('Concedido',esc(prazoCel(p)))}</td><td><span class="${stc(p.status)}">${esc(p.status)}</span>${p.ajustePendente?`<br><small class="co-aj">Ajuste enviado em ${F(String(p.ajustePendente).slice(0,10))}, aguardando a Célula BIM</small>`:''}${ativo(p)?`<br><button type="button" class="btn sec co-btn" data-ajuste="${esc(p.protocolo)}">Solicitar ajuste</button>`:''}</td></tr>`).join('')):`<p class="empty">${l.length?'Nenhuma solicitação com esses filtros.':'Nenhuma solicitação do setor registrada ainda.'}</p>`;
- const grp={};coordAcesso.forEach(a=>{(grp[a.setor]=grp[a.setor]||[]).push(a)});const ordS=Object.keys(grp).sort((a,b)=>(a==='Célula BIM')-(b==='Célula BIM')||a.localeCompare(b));
- $('#co-acesso').innerHTML=ordS.length?tbl(['Setor','Pessoas'],ordS.map(st=>`<tr><td><b>${esc(st)}</b>${st==='Célula BIM'?'<br><span class="muted">todos os setores</span>':''}</td><td>${grp[st].map(a=>esc(a.nome)+(/não oficial/i.test(a.tipo)?' <span class="muted">(não oficial)</span>':'')).join('<br>')}</td></tr>`).join('')):'<p class="empty">Lista indisponível no momento.</p>';
+ const grp={};coordAcesso.forEach(a=>{(grp[a.setor]=grp[a.setor]||[]).push(a.nome)});const ordS=Object.keys(grp).sort((a,b)=>(a==='Célula BIM')-(b==='Célula BIM')||a.localeCompare(b));
+ $('#co-acesso').innerHTML=ordS.length?`<div class="co-acc-t">Lista de acesso</div><dl>${ordS.map(st=>`<dt>${esc(st)}${st==='Célula BIM'?' <small>todos os setores</small>':''}</dt><dd>${grp[st].map(esc).join(' · ')}</dd>`).join('')}</dl>`:'';
  const fam=l.filter(p=>CONCL.includes(p.status)&&(p.nomeFamilia||p.onde)).sort(ORD.concl);
  $('#co-fam').innerHTML=fam.length?tbl(['Família','Onde encontrar','Solicitação','Concluída em'],fam.map(p=>`<tr><td><b>${esc(p.nomeFamilia||'—')}</b></td><td>${esc(p.onde||'—')}</td><td>${esc(p.titulo)}<br><span class="muted">${esc(p.protocolo)}</span></td><td class="n">${p.concluidoEm?F(p.concluidoEm):'—'}</td></tr>`).join('')):'<p class="empty">Nenhuma família entregue com nome registrado ainda.</p>'}
 $('#co-disc').innerHTML=opts(DISC,'Todas as disciplinas');
-['#co-busca','#co-st','#co-disc'].forEach(s=>$(s).addEventListener('input',renderCoord));
-$('#co-kpis').addEventListener('click',e=>{const k=e.target.closest('[data-cof]');if(!k)return;$('#co-st').value=k.dataset.cof;$('#co-busca').value='';$('#co-disc').value='';renderCoord();$('#co-lista-t').scrollIntoView({behavior:'smooth',block:'start'});const l=$('#co-lista');l.classList.remove('co-real');void l.offsetWidth;l.classList.add('co-real')});
+['#co-busca','#co-st','#co-disc','#co-setorf'].forEach(s=>$(s).addEventListener('input',renderCoord));
+$('#co-kpis').addEventListener('click',e=>{const k=e.target.closest('[data-cof]');if(!k)return;$('#co-st').value=k.dataset.cof;$('#co-busca').value='';$('#co-disc').value='';$('#co-setorf').value='';renderCoord();$('#co-lista-t').scrollIntoView({behavior:'smooth',block:'start'});const l=$('#co-lista');l.classList.remove('co-real');void l.offsetWidth;l.classList.add('co-real')});
 $('#co-lista').addEventListener('click',e=>{const b=e.target.closest('[data-ajuste]');if(b)abrirAjuste(b.dataset.ajuste)});
 $('#aju').addEventListener('click',e=>{if(e.target.closest('[data-fechar]'))$('#aju').close()});
 $('#aju-f').addEventListener('submit',async e=>{e.preventDefault();if(!ajuP)return;const pr=$('#aju-p').value,dt=$('#aju-d').value,mo=$('#aju-m').value.trim(),m=$('#aju-msg');
