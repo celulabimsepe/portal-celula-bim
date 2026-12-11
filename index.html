@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="20261204095101">
+<meta name="versao-site" content="20261211103456">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Portal da Célula BIM</title>
@@ -315,6 +315,7 @@ dialog#aju::backdrop{background:rgba(15,39,88,.45)}
 @media(max-width:600px){.co-acc dl{grid-template-columns:1fr}.co-acc dd{margin-bottom:6px}}
 .co-setor{white-space:nowrap}
 .cal-hoje{margin:10px 0 0;font-size:14px}
+.acoes-p{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.lnk.apg-l{color:var(--r);font-weight:450}#co-lista .apg-l{font-size:14px;padding:2px 0}#meus-msg:empty{display:none}#meus-msg{margin:0 0 10px}
 .base-arq{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px}.base-arq .btn.sec{min-height:40px;padding:6px 14px;font-size:15px;font-weight:450}#base-arq-n{margin:0;overflow-wrap:anywhere}#base-arq-n.tem{color:var(--ink)}.base-err{margin:6px 0 0;color:var(--r)}
 #ent-m.erro{color:#9b1c24;font-weight:600}
 .ent-card .erro-campo{border-color:#9b1c24!important;box-shadow:0 0 0 1px #9b1c24}
@@ -486,6 +487,7 @@ dialog#aju::backdrop{background:rgba(15,39,88,.45)}
   <div id="retorno" style="margin-top:20px"></div>
 
   <h3 class="sec-t">Meus pedidos</h3>
+  <p class="note" id="meus-msg" aria-live="polite"></p>
   <div id="meus"><p class="empty">Seus pedidos aparecem aqui depois de enviados.</p></div>
 </section>
 
@@ -556,8 +558,8 @@ dialog#aju::backdrop{background:rgba(15,39,88,.45)}
   </div>
 
   <div data-ap="alteracoes" hidden>
-    <p class="muted">Alterações enviadas pelos projetistas. Ao aplicar, o pedido é atualizado e a descrição guarda quem pediu, o motivo e o que mudou.</p>
-    <div class="filt"><select id="alt-st" aria-label="Situação das alterações"><option value="pendente">Pendentes</option><option value="aplicada">Aplicadas</option><option value="descartada">Descartadas</option><option value="">Todas</option></select><span class="muted" id="alt-n"></span></div>
+    <p class="muted">Alterações enviadas pelos projetistas. Ao aplicar, o pedido é atualizado e a descrição guarda quem pediu, o motivo e o que mudou. Em “Solicitações apagadas” fica o registro de quem apagou cada solicitação.</p>
+    <div class="filt"><select id="alt-st" aria-label="Situação das alterações"><option value="pendente">Pendentes</option><option value="aplicada">Aplicadas</option><option value="descartada">Descartadas</option><option value="apagada">Solicitações apagadas</option><option value="">Todas</option></select><span class="muted" id="alt-n"></span></div>
     <div id="alts"></div>
   </div>
 
@@ -614,6 +616,16 @@ dialog#aju::backdrop{background:rgba(15,39,88,.45)}
     <label>Motivo do ajuste<textarea id="aju-m" rows="3" maxlength="500" required></textarea></label>
     <p class="note">A prioridade e o prazo desejados mudam na hora. A Célula BIM recebe o aviso e confirma o que fica definido.</p>
     <div class="row"><button class="btn" id="aju-env">Enviar ajuste</button><button class="btn sec" type="button" data-fechar>Cancelar</button><span class="note" id="aju-msg" aria-live="polite"></span></div>
+  </form>
+</dialog>
+
+<dialog id="apg" aria-labelledby="apg-t">
+  <form id="apg-f" novalidate>
+    <h3 id="apg-t">Apagar solicitação</h3>
+    <p class="muted" id="apg-sub"></p>
+    <p class="note">A solicitação sai do portal e da fila de atendimento. Não dá para desfazer.</p>
+    <label>Motivo <small>(opcional)</small><textarea id="apg-m" rows="2" maxlength="300"></textarea></label>
+    <div class="row"><button class="btn perigo" id="apg-ok">Apagar</button><button class="btn sec" type="button" data-fechar>Cancelar</button><span class="note" id="apg-msg" aria-live="polite"></span></div>
   </form>
 </dialog>
 
@@ -903,7 +915,7 @@ async function prepArquivo(fl){let bl=fl,tipo=fl.type||'',nome=fl.name||'anexo';
 const PRIO=['Urgente','Alta','Média','Baixa'];const prc=p=>'tag pr-'+({Urgente:'urg',Alta:'alta','Média':'media',Baixa:'baixa'}[p]||'x');
 const ONDE=[['Templates',['Template de Arquitetura','Template de Elétrica','Template de Hidrossanitário','Template de Climatização']],['Famílias desassociadas',['Famílias desassociadas da SEPES','Famílias desassociadas da SEPPRI','Famílias desassociadas da SEPROJ']],['Outro',['Não se aplica']]];
 const prazoTxt=p=>p.prazo?F(p.prazo):p.emAtendimento&&ativo(p)?'Em atendimento':p.previsaoHora&&ativo(p)?'Atendimento '+F(p.previsao)+' às '+p.previsaoHora:p.dataLimite&&ativo(p)?'Desejado até '+F(p.dataLimite):p.concluidoEm?'Concluído em '+F(p.concluidoEm):p.previsao?'Previsão '+F(p.previsao):ativo(p)?'A definir':'—';
-const pedCard=(p,rec)=>`<article class="item"><div><span class="${stc(p.status)}">${esc(p.status)}</span> ${p.prioridade?`<span class="${prc(p.prioridade)}">Prioridade ${esc(String(p.prioridade).toLowerCase())}</span>`:''}<time>${esc(p.protocolo)}</time></div><h4>${esc(p.titulo)}</h4><dl class="kv sm"><dt>Tipo</dt><dd>${esc(TN[p.tipo]||p.tipo)}</dd>${p.disciplina?`<dt>Disciplina</dt><dd>${esc(p.disciplina)}</dd>`:''}<dt>Prazo</dt><dd>${prazoTxt(p)}</dd><dt>Onde encontrar</dt><dd>${esc(p.onde||'Definido na entrega')}</dd>${p.nomeFamilia?`<dt>Família</dt><dd>${esc(p.nomeFamilia)}</dd>`:''}</dl>${rec&&ativo(p)?`<button type="button" class="lnk" data-editar="${esc(p.protocolo)}">Editar pedido</button>`:''}</article>`;
+const pedCard=(p,rec)=>`<article class="item"><div><span class="${stc(p.status)}">${esc(p.status)}</span> ${p.prioridade?`<span class="${prc(p.prioridade)}">Prioridade ${esc(String(p.prioridade).toLowerCase())}</span>`:''}<time>${esc(p.protocolo)}</time></div><h4>${esc(p.titulo)}</h4><dl class="kv sm"><dt>Tipo</dt><dd>${esc(TN[p.tipo]||p.tipo)}</dd>${p.disciplina?`<dt>Disciplina</dt><dd>${esc(p.disciplina)}</dd>`:''}<dt>Prazo</dt><dd>${prazoTxt(p)}</dd><dt>Onde encontrar</dt><dd>${esc(p.onde||'Definido na entrega')}</dd>${p.nomeFamilia?`<dt>Família</dt><dd>${esc(p.nomeFamilia)}</dd>`:''}</dl>${rec?`<div class="acoes-p">${ativo(p)?`<button type="button" class="lnk" data-editar="${esc(p.protocolo)}">Editar pedido</button>`:''}<button type="button" class="lnk apg-l" data-apagar="${esc(p.protocolo)}">Apagar solicitação</button></div>`:''}</article>`;
 const tbl=(cab,linhas)=>`<div class="scroll"><table class="stack"><thead><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas}</tbody></table></div>`;
 const ordFila=(a,b)=>String(b.criadoEm||'').slice(0,10).localeCompare(String(a.criadoEm||'').slice(0,10))||String(b.protocolo).localeCompare(String(a.protocolo));
 function renderMeus(){if(!meus.length){$('#meus').innerHTML='<p class="empty">Seus pedidos aparecem aqui depois de enviados.</p>';return}
@@ -1048,9 +1060,9 @@ function renderPainel(){const ab=todos.filter(ativo),and=ab.filter(p=>p.status==
 /* pedidos */
 function lerEd(el){const q=s=>el.querySelector(s);return{status:q('[name=st]').value,prazo:q('[name=pz]').value,prioridade:q('[name=pr]').value,onde:q('[name=on]').value,nomeFamilia:q('[name=nf]').value.trim(),responsavel:q('[name=rp]').value.trim()}}
 const dd=(t,v,c)=>v===''||v==null?'':`<dt>${t}</dt><dd${c?` class="${c}"`:''}>${v}</dd>`;
-function altHtml(a,comPedido){const p=todos.find(x=>x.protocolo===a.protocolo),aj=/^AJU-/.test(a.id);
- const mud=aj?dd('O que muda',esc(a.detalhes),'nb'):[a.titulo&&a.titulo!==a.tituloAnterior?dd('Novo assunto',esc(a.titulo)):'',dd('O que muda',esc(a.detalhes),'nb'),a.qtd?dd('Quantidade',esc((p&&p.qtd?p.qtd+' → ':'')+a.qtd)):'',a.dataLimite?dd('Data limite desejada',F(a.dataLimite)):'',a.link?dd('Link',`<a href="${esc(a.link)}" target="_blank" rel="noopener">Abrir referência</a>`):''].join('');
- return`<div class="alt" data-alt-id="${esc(a.id)}" data-alt-o="${esc(a._dono)}"><div class="alt-h"><span class="tag ${a.status==='pendente'?'s2':a.status==='aplicada'?'s4':'s1'}">${a.status==='pendente'?(aj?'Ajuste da coordenação':'Alteração pendente'):a.status==='aplicada'?(aj?'Ajuste aceito':'Aplicada'):(aj?'Ajuste não aceito':'Descartada')}</span><b>${esc(a.nome)}</b><span class="muted">${esc(a.setor)} · ${F(String(a.criadoEm).slice(0,10))}</span></div>${comPedido?`<p class="muted" style="margin:6px 0">${esc(a.protocolo)} · ${esc(a.tituloAnterior)}${p?'':' · pedido não encontrado'}</p>`:''}<dl class="kv sm">${dd('Motivo',esc(a.motivo),'nb')}${mud}</dl>${a.status==='pendente'?`<div class="row"><button type="button" class="btn" data-alt-ap${p?'':' disabled'}>${aj?'Aceitar e definir':'Aplicar no pedido'}</button><button type="button" class="btn sec" data-alt-desc>${aj?'Manter o definido':'Descartar'}</button>${comPedido&&p?`<button type="button" class="btn sec" data-abrir="${esc(kOf(p))}">Abrir pedido</button>`:''}<span class="note" data-alt-msg aria-live="polite"></span></div>`:''}</div>`}
+function altHtml(a,comPedido){const p=todos.find(x=>x.protocolo===a.protocolo),aj=/^AJU-/.test(a.id),del=/^DEL-/.test(a.id);
+ const mud=del?dd('O que houve',esc(a.detalhes),'nb'):aj?dd('O que muda',esc(a.detalhes),'nb'):[a.titulo&&a.titulo!==a.tituloAnterior?dd('Novo assunto',esc(a.titulo)):'',dd('O que muda',esc(a.detalhes),'nb'),a.qtd?dd('Quantidade',esc((p&&p.qtd?p.qtd+' → ':'')+a.qtd)):'',a.dataLimite?dd('Data limite desejada',F(a.dataLimite)):'',a.link?dd('Link',`<a href="${esc(a.link)}" target="_blank" rel="noopener">Abrir referência</a>`):''].join('');
+ return`<div class="alt" data-alt-id="${esc(a.id)}" data-alt-o="${esc(a._dono)}"><div class="alt-h"><span class="tag ${a.status==='pendente'?'s2':a.status==='aplicada'?'s4':'s1'}">${del?'Solicitação apagada':a.status==='pendente'?(aj?'Ajuste da coordenação':'Alteração pendente'):a.status==='aplicada'?(aj?'Ajuste aceito':'Aplicada'):(aj?'Ajuste não aceito':'Descartada')}</span><b>${esc(a.nome)}</b><span class="muted">${esc(a.setor)} · ${F(String(a.criadoEm).slice(0,10))}</span></div>${comPedido?`<p class="muted" style="margin:6px 0">${esc(a.protocolo)} · ${esc(a.tituloAnterior)}${p||del?'':' · pedido não encontrado'}</p>`:''}<dl class="kv sm">${dd('Motivo',esc(a.motivo),'nb')}${mud}</dl>${a.status==='pendente'?`<div class="row"><button type="button" class="btn" data-alt-ap${p?'':' disabled'}>${aj?'Aceitar e definir':'Aplicar no pedido'}</button><button type="button" class="btn sec" data-alt-desc>${aj?'Manter o definido':'Descartar'}</button>${comPedido&&p?`<button type="button" class="btn sec" data-abrir="${esc(kOf(p))}">Abrir pedido</button>`:''}<span class="note" data-alt-msg aria-live="polite"></span></div>`:''}</div>`}
 const dtH=s=>{const d=new Date(s);return isNaN(d)?'':String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 function histHtml(p){const l=[...(Array.isArray(p.historico)?p.historico:[])].sort((a,b)=>String(b.em).localeCompare(String(a.em)));if(!l.length&&p.origem)l.push({acao:'Importado',por:p.origem,detalhes:p.planilha||''});
  return`<div class="hist"><div class="hist-t">Histórico de edições</div>${l.length?`<ol>${l.map(e=>`<li><span class="muted">${esc(dtH(e.em)||'Antes do portal')}</span> <b>${esc(e.acao)}</b> · ${esc(e.por)}${e.detalhes?`<br><span>${esc(e.detalhes)}</span>`:''}</li>`).join('')}</ol>`:'<p class="muted" style="margin:0">Nenhuma edição registrada.</p>'}</div>`}
@@ -1235,7 +1247,7 @@ function renderCoord(){if(!ehCoord()||!coordCarregado)return;$('#co-setor').text
  const q=norm($('#co-busca').value),st=$('#co-st').value,ds=$('#co-disc').value,sf=coordTodos?sfE.value:'';
  const f=l.filter(p=>(!ds||p.disciplina===ds)&&(!sf||(p.setor||'A confirmar')===sf)&&(st===''||(st==='ativos'?ativo(p):st==='urgentes'?(ativo(p)&&(p.prioridade==='Urgente'||p.urgencia==='Urgente')):st==='mes'?(CONCL.includes(p.status)&&String(p.concluidoEm||'').startsWith(mes)):p.status===st))&&(!q||norm(p.protocolo+' '+p.titulo+' '+(p.nome||'')+' '+(p.setor||'')+' '+(p.nomeFamilia||'')).includes(q))).sort((a,b)=>(ativo(b)-ativo(a))||ordProx(a,b));
  $('#co-n').textContent=l.length?f.length+' de '+l.length+' solicitações':'';
- $('#co-lista').innerHTML=f.length?tbl(['Solicitação',...(coordTodos?['Setor']:[]),'Disciplina','Prioridade','Prazo','Status'],f.map(p=>`<tr><td><b>${esc(p.titulo)}</b>${travaP(p)&&ativo(p)?' <span class="tag trava">Trava o projeto</span>':''}<br><span class="muted">${esc(p.protocolo)}${p.nome&&p.nome!=='Não informado'?' · '+esc(p.nome):''}${p.criadoEm?' · '+F(String(p.criadoEm).slice(0,10)):''}</span>${p.nomeFamilia?`<br>Família: ${esc(p.nomeFamilia)}`:''}${p.onde?`<br>Onde: ${esc(p.onde)}`:''}</td>${coordTodos?`<td class="co-setor">${esc(p.setor||'—')}</td>`:''}<td>${esc(p.disciplina||TN[p.tipo]||'—')}</td><td>${coPar('Desejada',NIV.hasOwnProperty(p.urgencia)?`<span class="${prc(p.urgencia)}">${esc(p.urgencia)}</span>`:'—')}${coPar('Concedida',p.prioridade?`<span class="${prc(p.prioridade)}">${esc(p.prioridade)}</span>`:'A definir')}</td><td class="n${vencido(p)?' venc':''}">${coPar('Desejado',p.dataLimite?F(p.dataLimite):'—')}${coPar('Concedido',esc(prazoCel(p)))}${ativo(p)?`<button type="button" class="btn sec co-btn" data-ajuste="${esc(p.protocolo)}">Solicitar ajuste</button>`:''}</td><td><span class="${stc(p.status)}">${esc(p.status)}</span>${p.ajustePendente?`<br><small class="co-aj">Ajuste enviado em ${F(String(p.ajustePendente).slice(0,10))}, aguardando a Célula BIM</small>`:''}</td></tr>`).join('')):`<p class="empty">${l.length?'Nenhuma solicitação com esses filtros.':'Nenhuma solicitação do setor registrada ainda.'}</p>`;
+ $('#co-lista').innerHTML=f.length?tbl(['Solicitação',...(coordTodos?['Setor']:[]),'Disciplina','Prioridade','Prazo','Status'],f.map(p=>`<tr><td><b>${esc(p.titulo)}</b>${travaP(p)&&ativo(p)?' <span class="tag trava">Trava o projeto</span>':''}<br><span class="muted">${esc(p.protocolo)}${p.nome&&p.nome!=='Não informado'?' · '+esc(p.nome):''}${p.criadoEm?' · '+F(String(p.criadoEm).slice(0,10)):''}</span>${p.nomeFamilia?`<br>Família: ${esc(p.nomeFamilia)}`:''}${p.onde?`<br>Onde: ${esc(p.onde)}`:''}<br><button type="button" class="lnk apg-l" data-apagar="${esc(p.protocolo)}">Apagar solicitação</button></td>${coordTodos?`<td class="co-setor">${esc(p.setor||'—')}</td>`:''}<td>${esc(p.disciplina||TN[p.tipo]||'—')}</td><td>${coPar('Desejada',NIV.hasOwnProperty(p.urgencia)?`<span class="${prc(p.urgencia)}">${esc(p.urgencia)}</span>`:'—')}${coPar('Concedida',p.prioridade?`<span class="${prc(p.prioridade)}">${esc(p.prioridade)}</span>`:'A definir')}</td><td class="n${vencido(p)?' venc':''}">${coPar('Desejado',p.dataLimite?F(p.dataLimite):'—')}${coPar('Concedido',esc(prazoCel(p)))}${ativo(p)?`<button type="button" class="btn sec co-btn" data-ajuste="${esc(p.protocolo)}">Solicitar ajuste</button>`:''}</td><td><span class="${stc(p.status)}">${esc(p.status)}</span>${p.ajustePendente?`<br><small class="co-aj">Ajuste enviado em ${F(String(p.ajustePendente).slice(0,10))}, aguardando a Célula BIM</small>`:''}</td></tr>`).join('')):`<p class="empty">${l.length?'Nenhuma solicitação com esses filtros.':'Nenhuma solicitação do setor registrada ainda.'}</p>`;
  const grp={};coordAcesso.forEach(a=>{(grp[a.setor]=grp[a.setor]||[]).push(a.nome)});const ordS=Object.keys(grp).sort((a,b)=>(a==='Célula BIM')-(b==='Célula BIM')||a.localeCompare(b));
  $('#co-acesso').innerHTML=ordS.length?`<div class="co-acc-t">Lista de acesso à aba de Coordenação</div><dl>${ordS.map(st=>`<dt>${esc(st)}</dt><dd>${grp[st].map(esc).join(' · ')}</dd>`).join('')}</dl>`:'';
  const fam=l.filter(p=>CONCL.includes(p.status)&&(p.nomeFamilia||p.onde)).sort(ORD.concl);
@@ -1245,6 +1257,16 @@ $('#co-disc').innerHTML=opts(DISC,'Todas as disciplinas');
 $('#co-kpis').addEventListener('click',e=>{const k=e.target.closest('[data-cof]');if(!k)return;$('#co-st').value=k.dataset.cof;$('#co-busca').value='';$('#co-disc').value='';$('#co-setorf').value='';renderCoord();$('#co-lista-t').scrollIntoView({behavior:'smooth',block:'start'});const l=$('#co-lista');l.classList.remove('co-real');void l.offsetWidth;l.classList.add('co-real')});
 $('#co-lista').addEventListener('click',e=>{const b=e.target.closest('[data-ajuste]');if(b)abrirAjuste(b.dataset.ajuste)});
 $('#aju').addEventListener('click',e=>{if(e.target.closest('[data-fechar]'))$('#aju').close()});
+let apgP=null,apgDe='';
+function abrirApagar(prot,de){const p=(de==='coord'?coordPed:meus).find(x=>x.protocolo===prot);if(!p)return;apgP=p;apgDe=de;$('#apg-sub').textContent=p.protocolo+' · '+p.titulo;$('#apg-m').value='';const m=$('#apg-msg');m.textContent='';m.classList.remove('erro');$('#apg-ok').disabled=false;const d=$('#apg');if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','')}
+function tirarPedido(prot){meus=meus.filter(x=>x.protocolo!==prot);filaDocs=filaDocs.filter(x=>x.protocolo!==prot).map(d=>Array.isArray(d.itens)?{...d,itens:d.itens.filter(x=>x&&x.protocolo!==prot)}:d);coordPed=coordPed.filter(x=>x.protocolo!==prot);renderMeus();renderFila();if(coordCarregado)renderCoord()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-apagar]');if(b)abrirApagar(b.dataset.apagar,b.closest('#co-lista')?'coord':'meus')});
+$('#apg').addEventListener('click',e=>{if(e.target.closest('[data-fechar]'))$('#apg').close()});
+$('#apg-f').addEventListener('submit',async e=>{e.preventDefault();if(!apgP)return;const p=apgP,b=$('#apg-ok'),m=$('#apg-msg');b.disabled=true;m.classList.remove('erro');m.textContent='Apagando…';
+ const aviso=t=>{const n=apgDe==='coord'?$('#co-nota'):$('#meus-msg');n.classList.remove('co-pend');n.textContent=t};
+ try{await api('apagar',{protocolo:p.protocolo,motivo:$('#apg-m').value.trim()});tirarPedido(p.protocolo);$('#apg').close();aviso('Solicitação '+p.protocolo+' apagada.')}
+ catch(x){if(x.code==='nao-encontrado'){tirarPedido(p.protocolo);$('#apg').close();aviso(x.msg);return}m.classList.add('erro');m.textContent=x.msg||'Não foi possível apagar agora.'}
+ finally{b.disabled=false}});
 $('#aju-f').addEventListener('submit',async e=>{e.preventDefault();if(!ajuP)return;const pr=$('#aju-p').value,dt=$('#aju-d').value,mo=$('#aju-m').value.trim(),m=$('#aju-msg');
  const tv=$('#aju-tr').checked,mudP=!!pr&&pr!==(ajuP.urgencia||''),mudD=dt!==(ajuP.dataLimite||''),mudT=tv!==travaP(ajuP);
  if(!mudP&&!mudD&&!mudT){m.textContent='Mude a prioridade desejada, o prazo desejado ou a marcação de que trava o projeto.';m.classList.add('erro');return}
