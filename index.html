@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="versao-site" content="20261211104807">
+<meta name="versao-site" content="20261211105246">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Portal da Célula BIM</title>
@@ -315,6 +315,7 @@ dialog#aju::backdrop{background:rgba(15,39,88,.45)}
 @media(max-width:600px){.co-acc dl{grid-template-columns:1fr}.co-acc dd{margin-bottom:6px}}
 .co-setor{white-space:nowrap}
 .cal-hoje{margin:10px 0 0;font-size:14px}
+.set-nota{display:none;font-weight:450;color:var(--mut);font-size:13px;margin-top:4px}select:disabled+.set-nota{display:block}
 .ed-dados{border:1px solid var(--line);border-radius:10px;padding:0 14px;background:#fff}.ed-dados>summary{cursor:pointer;padding:11px 0;font-weight:700;color:var(--navy);list-style:none}.ed-dados>summary::-webkit-details-marker{display:none}.ed-dados>summary::before{content:"▸ "}.ed-dados[open]>summary::before{content:"▾ "}.ed-dados>summary small{font-weight:450;color:var(--mut);margin-left:6px;font-size:13.5px}.ed-dg{display:grid;gap:12px;padding:2px 0 14px}
 .acoes-p{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}.lnk.apg-l{color:var(--r);font-weight:450}#co-lista .apg-l{font-size:14px;padding:2px 0}#meus-msg:empty{display:none}#meus-msg{margin:0 0 10px}
 .base-arq{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px}.base-arq .btn.sec{min-height:40px;padding:6px 14px;font-size:15px;font-weight:450}#base-arq-n{margin:0;overflow-wrap:anywhere}#base-arq-n.tem{color:var(--ink)}.base-err{margin:6px 0 0;color:var(--r)}
@@ -569,7 +570,7 @@ dialog#aju::backdrop{background:rgba(15,39,88,.45)}
       <div class="pill">Registrar pedido recebido por outro canal</div>
       <p class="muted">Para pedidos que chegaram pela planilha, por e-mail ou por telefone. Eles entram na mesma triagem e já aparecem na fila.</p>
       <form id="reg" novalidate>
-        <div class="two"><label>Nome<input name="nome" required></label><label>Setor<select name="setor" required></select></label></div>
+        <div class="two"><label>Nome<input name="nome" required></label><label>Setor<select name="setor" id="reg-setor" required></select><small class="set-nota">Fora da Arquitetura, o setor é a própria disciplina.</small></label></div>
         <div class="two"><label>Telefone<input name="telefone" inputmode="tel"></label><label>Canal<select name="canal"><option>Planilha</option><option>E-mail</option><option>Telefone</option><option>Presencial</option></select></label></div>
         <div class="two"><label>Tipo<select name="tipo" id="reg-tipo"></select></label><label>Disciplina<select name="disciplina" id="reg-disc" required></select></label></div>
         <div class="two"><label>Prioridade desejada<select name="urgencia"><option>Baixa</option><option selected>Média</option><option>Alta</option><option>Urgente</option></select></label></div>
@@ -1059,17 +1060,24 @@ function renderPainel(){const ab=todos.filter(ativo),and=ab.filter(p=>p.status==
  $('#conc-l').innerHTML=lista(cr.slice(0,6),false,'Nenhuma conclusão registrada com data.')+verTodos(cr.length>6?cr.length:0,{st:'Concluída',ord:'concl'})}
 
 /* pedidos */
+const ehArq=d=>!d||norm(d).trim()==='arquitetura';
+/* fora da Arquitetura o setor é a disciplina: o campo fica travado mostrando a disciplina */
+function travaSetor(sel,disc){if(!sel)return;const fora=!ehArq(disc);
+ [...sel.options].filter(o=>o.dataset.disc&&o.value!==disc).forEach(o=>o.remove());
+ if(fora){if(!sel.disabled)sel.dataset.ant=sel.value;if(![...sel.options].some(o=>o.value===disc)){const o=new Option(disc,disc);o.dataset.disc='1';sel.add(o)}sel.value=disc}
+ else if(sel.disabled){sel.value=sel.dataset.ant||'';[...sel.options].filter(o=>o.dataset.disc).forEach(o=>o.remove())}
+ sel.disabled=fora}
 const ED_D=['nome','email','setor','telefone','projeto','tipo','disciplina','titulo','urgencia','dataLimite','justificativa','familiaBase','link','descricao','info'];
 const ED_MAP=[['status','st'],['prazo','pz'],['prioridade','pr'],['onde','on'],['nomeFamilia','nf'],['responsavel','rp'],...ED_D.map(k=>[k,'d-'+k])];
 const abertosD=new Set();
-function lerEd(el){const o={};for(const[k,n]of ED_MAP){const i=el.querySelector(`[name="${n}"]`);if(i)o[k]=i.tagName==='TEXTAREA'||i.tagName==='SELECT'?i.value:i.value.trim()}const tv=el.querySelector('[name=d-trava]');if(tv)o.trava=tv.checked;return o}
+function lerEd(el){const o={};for(const[k,n]of ED_MAP){const i=el.querySelector(`[name="${n}"]`);if(i)o[k]=i.tagName==='TEXTAREA'||i.tagName==='SELECT'?i.value:i.value.trim()}const tv=el.querySelector('[name=d-trava]');if(tv)o.trava=tv.checked;if(o.disciplina!==undefined&&!ehArq(o.disciplina))o.setor=o.disciplina;return o}
 function porEd(el,v){for(const[k,n]of ED_MAP){const i=el.querySelector(`[name="${n}"]`);if(i&&v[k]!==undefined)i.value=v[k]}const tv=el.querySelector('[name=d-trava]');if(tv&&v.trava!==undefined)tv.checked=!!v.trava}
 const selOpc=(l,v,ph)=>(ph!==undefined?`<option value=""${v?'':' selected'}>${esc(ph)}</option>`:'')+[...new Set([...l,...(v&&!l.includes(v)?[v]:[])])].map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
 function edDados(p,k){const i=(n,v,t='text',ex='')=>`<input name="d-${n}" type="${t}" value="${esc(v??'')}"${ex}>`;
  const tipos=Object.entries(TN);if(!TN[p.tipo])tipos.unshift([p.tipo||'',p.tipo||'Não classificado']);
  return`<details class="ed-dados" data-kd="${esc(k)}"${abertosD.has(k)?' open':''}><summary>Editar dados do pedido <small>solicitante, e-mail, setor, contato, tipo e descrição</small></summary><div class="ed-dg">`
  +`<div class="two"><label>Solicitante${i('nome',p.nome)}</label><label>E-mail${i('email',p.email,'email',' autocomplete="off" spellcheck="false"')}</label></div>`
- +`<div class="two"><label>Setor<select name="d-setor">${selOpc(SETORES,p.setor||'','A confirmar')}</select></label><label>Telefone${i('telefone',p.telefone,'tel')}</label></div>`
+ +`<div class="two"><label>Setor<select name="d-setor"${ehArq(p.disciplina)?'':' disabled'}>${selOpc(SETORES,p.setor||'','A confirmar')}</select><small class="set-nota">Fora da Arquitetura, o setor é a própria disciplina.</small></label><label>Telefone${i('telefone',p.telefone,'tel')}</label></div>`
  +`<div class="two"><label>Tipo<select name="d-tipo">${tipos.map(([v,t])=>`<option value="${esc(v)}"${v===(p.tipo||'')?' selected':''}>${esc(t)}</option>`).join('')}</select></label><label>Disciplina<select name="d-disciplina">${selOpc(DISC,p.disciplina||'','Não informada')}</select></label></div>`
  +`<label>Assunto${i('titulo',p.titulo)}</label>`
  +`<div class="two"><label>Projeto${i('projeto',p.projeto)}</label><label>${p.tipo==='alteracao-template'?'Base existente':'Família base'}${i('familiaBase',p.familiaBase)}</label></div>`
@@ -1138,6 +1146,7 @@ $('[data-view=admin]').addEventListener('click',e=>{const v=e.target.closest('[d
  const al=e.target.closest('[data-alt]');if(al){setTab('alteracoes');$('#alt-st').value='pendente';renderAlts();const el=$$('#alts .alt').find(x=>x.dataset.altId===al.dataset.alt);if(el)el.scrollIntoView({block:'center'});return}
  const t=e.target.closest('[data-tab]');if(t)setTab(t.dataset.tab)});
 const marcaSujo=e=>{const d=e.target.closest('details.ped');if(d&&e.target.name){d.dataset.sujo='1';prev(d)}};
+$('#adm').addEventListener('input',e=>{if(e.target.name==='d-disciplina')travaSetor(e.target.closest('.ed-dg').querySelector('[name=d-setor]'),e.target.value)});
 $('#adm').addEventListener('input',marcaSujo);
 $('#adm').addEventListener('change',e=>{if(e.target.matches('[data-sel]')){e.target.checked?selec.add(e.target.dataset.sel):selec.delete(e.target.dataset.sel);renderBulk();return}marcaSujo(e)});
 $('#adm').addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details.ped'))d.open?abertos.add(d.dataset.k):abertos.delete(d.dataset.k);if(d.matches&&d.matches('details.ed-dados'))d.open?abertosD.add(d.dataset.kd):abertosD.delete(d.dataset.kd)},true);
@@ -1191,8 +1200,9 @@ $('[data-view=admin]').addEventListener('click',async e=>{const ap=e.target.clos
 
 $('#reg-tipo').innerHTML=TIPOS.map(t=>`<option value="${t.id}">${t.n}</option>`).join('');
 $('#reg [name=setor]').innerHTML=opts(SETORES,'Escolha');$('#reg-disc').innerHTML=opts(DISC,'Escolha');
+$('#reg-disc').addEventListener('input',e=>travaSetor($('#reg-setor'),e.target.value));$('#reg').addEventListener('reset',()=>setTimeout(()=>travaSetor($('#reg-setor'),$('#reg-disc').value),0));
 $('#reg').addEventListener('submit',async e=>{e.preventDefault();const fm=e.target;if(!fm.checkValidity()){fm.reportValidity();$('#reg-msg').textContent='Preencha os campos obrigatórios.';return}if(!admTok)return;const f=Object.fromEntries(new FormData(fm));const q=Math.min(100,Math.max(1,parseInt(f.qtd,10)||1));
- const p={protocolo:novoProt(),criadoEm:new Date().toISOString(),nome:f.nome.trim(),setor:f.setor,telefone:(f.telefone||'').trim(),email:'',tipo:f.tipo,disciplina:f.disciplina,projeto:(f.projeto||'').trim(),titulo:f.titulo.trim(),descricao:f.descricao.trim(),qtd:q,urgencia:f.urgencia,justificativa:'',familiaBase:'',link:'',info:'',anexos:[],status:'Em andamento',prazo:'',prioridade:f.prioridade||f.urgencia||'',dataLimite:f.urgencia==='Urgente'?(f.dataLimite||''):'',previsao:previsao(q,f.urgencia,f.dataLimite||'',f.disciplina).data,canal:f.canal};
+ const p={protocolo:novoProt(),criadoEm:new Date().toISOString(),nome:f.nome.trim(),setor:ehArq(f.disciplina)?(f.setor||''):f.disciplina,telefone:(f.telefone||'').trim(),email:'',tipo:f.tipo,disciplina:f.disciplina,projeto:(f.projeto||'').trim(),titulo:f.titulo.trim(),descricao:f.descricao.trim(),qtd:q,urgencia:f.urgencia,justificativa:'',familiaBase:'',link:'',info:'',anexos:[],status:'Em andamento',prazo:'',prioridade:f.prioridade||f.urgencia||'',dataLimite:f.urgencia==='Urgente'?(f.dataLimite||''):'',previsao:previsao(q,f.urgencia,f.dataLimite||'',f.disciplina).data,canal:f.canal};
  if(f.tipo==='suporte'){const s=atendSuporte();Object.assign(p,{qtd:1,urgencia:'',dataLimite:'',prioridade:f.prioridade||'Alta',previsao:s.data,previsaoHora:s.hora})}
  p.historico=[{em:p.criadoEm,por:nomeAdm(),acao:'Registrado pela Célula',detalhes:'Recebido por '+String(f.canal).toLowerCase()+(f.prioridade?' · Prioridade: '+f.prioridade:'')}];$('#reg-msg').textContent='Registrando…';
  try{const r=await api('admSalvar',{pedidos:[{...p,_novo:true}]});if(!(r.salvos||[]).includes(p.protocolo))throw new Error('conflito');aplicaLocal([p]);fm.reset();$('#reg-msg').textContent='Registrado: '+p.protocolo}
